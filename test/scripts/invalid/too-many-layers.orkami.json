@@ -1,0 +1,16 @@
+{
+  "orkami": 1,
+  "steps": [
+    {
+      "fold": "valley",
+      "line": {
+        "to": [
+          "corner.bl",
+          "corner.tl"
+        ]
+      },
+      "layers": 3,
+      "caption": "Three layers."
+    }
+  ]
+}

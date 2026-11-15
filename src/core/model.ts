@@ -47,6 +47,18 @@ export interface Step {
   relax?: CreaseId[]
   /** A rest state the step passes through on its way (D21 as doc 11 confirms it): the paper goes from the step's start to the waypoint over the first `at` of the step, then from the waypoint to the step's end. A reverse fold passes its flat vertex this way (the flap's spine opens flat, then the reverse branch folds), a squash its flap standing up. `solve` and `relax` above are the second part's; the waypoint's own are here. A step with a waypoint takes no schedule. */
   via?: Waypoint
+  /** What the step does, in plain words, for a caption beside the paper (a script's step's `caption`, D23). */
+  caption?: string
+  /** How long playback rests at the step's end, ms (`playModel`). */
+  hold?: number
+  /** A view step (D19, D23): the visitor's view of the paper turns, no crease moves. `turnOver` turns it over left to right (a half turn about the vertical), `rotate` turns it on the page by that many degrees counterclockwise. */
+  view?: StepView
+}
+
+/** How a view step turns the visitor's view of the paper. */
+export interface StepView {
+  turnOver?: boolean
+  rotate?: number
 }
 
 /** A step's waypoint: the creases it names at their angles there (every other crease holds), where in the step it falls, and the first part's solved and relaxed creases (as `Step`'s). */
@@ -331,6 +343,8 @@ export function model(pattern: Fold, steps: Step[]): Model {
   }
   const resolved: Model['steps'] = steps.map((s, i) => {
     check(s, i)
+    if (s.view && (Object.keys(s.moves).length || s.via)) throw new Error(`step ${i + 1} (${s.name}) is a view step and moves creases: turning the view over or around folds nothing`)
+    if (s.hold !== undefined && !(Number.isFinite(s.hold) && s.hold >= 0)) throw new Error(`step ${i + 1} (${s.name}) holds for ${s.hold} ms, not a non-negative time`)
     if (s.via) {
       if (s.schedule) throw new Error(`step ${i + 1} (${s.name}) passes a waypoint and has a schedule: a step through a waypoint plays each part whole`)
       const at = s.via.at ?? 0.5

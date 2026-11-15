@@ -260,11 +260,29 @@ export interface FlatFoldOptions {
 export function flatFold(m: Model, atStep: number, line: ImageLine, options: FlatFoldOptions = {}): MoveResult {
   checkStep(m, atStep)
   const sense = options.sense ?? 'V'
+  const toward = sense === 'V' ? 1 : -1
+  // On a crease made before (a fold and unfold): the line runs along the layers' own creases and cuts
+  // none, so the paper folds on them as it is
+  if (options.faces?.length && options.side) {
+    const image = keyImage(m, atStep)
+    const tol = tolerance(m) * 10
+    if (options.faces.every(id => image[id] && !chord(image[id]!.pts, line, tol))) {
+      const s = Math.sign(sideOf(line, options.side))
+      const moving = options.faces.filter(id => Math.sign(sideOf(line, centroid(image[id]!.pts))) === s)
+      if (!moving.length) throw new Error('the fold line crosses none of the layers it acts on, and none lies on its moving side')
+      if (moving.includes(m.root)) throw new Error(`the fold would move the root ${m.root} whole: give the other side, or a line that cuts the flap off`)
+      const mats = keyMats(m, atStep)
+      for (const id of moving) mats[id] = multiply(turn(line, imageCentroid(image, id), toward), mats[id]!)
+      const moves = changed(m, atStep, snapFlat(anglesOf(m, mats), 'the fold'))
+      if (!Object.keys(moves).length) throw new Error('the fold moves no crease')
+      const step: Step = { name: options.name ?? (sense === 'V' ? 'valley fold' : 'mountain fold'), moves }
+      return { step, model: withStep(m, atStep, step, 'the fold'), creases: [] }
+    }
+  }
   const r = throughFold(m, atStep, line, sense, { faces: options.faces, side: options.side, tag: options.tag ?? `v${atStep}` })
   const m2 = r.model
   const image = keyImage(m2, atStep)
   const mats = keyMats(m2, atStep)
-  const toward = sense === 'V' ? 1 : -1
   for (const id of r.moving) mats[id] = multiply(turn(line, imageCentroid(image, id), toward), mats[id]!)
   const moves = changed(m2, atStep, snapFlat(anglesOf(m2, mats), 'the fold'))
   const step: Step = { name: options.name ?? (sense === 'V' ? 'valley fold' : 'mountain fold'), moves }

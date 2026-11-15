@@ -27,6 +27,22 @@ versions follow [semantic versioning](https://semver.org/) (before 1.0, a minor 
   vertex, the squash its flap standing up; round-trips through FOLD as `frame_orkami:via`.
   `stepsOf(model)` gives a model's steps back as `model()` takes them.
 - The playground's Moves page: pick a base, a flap and a move, then scrub it.
+- The model script (D23, doc 12): `*.orkami.json`, a model written as moves on named landmarks
+  with every fold line given by a Huzita-Hatori axiom (O1 to O5, O7, or an angle), validated by
+  hand-written checks that refuse unknown keys and versions (`validateScript`, `ScriptError`
+  naming the step). Steps: `fold` (valley or mountain, through the top, n or all layers),
+  `unfold`, `reverse`, `squash`, `petal`, `rabbitEar`, `turnOver`, `rotate`, `collapse` (the
+  preliminary, waterbomb and kite bases), each with a caption, and `duration`, `hold`, `marks`.
+  `compile(script, size)` gives the model; `playModel`, `captionAt`, `stepPlaying` and `viewAt`
+  play it both ways with its captions; `resolvePoint` and `resolveAxiom` for tools.
+- `models/preliminary-kite.orkami.json`, the first script, shipped as
+  `orkami/models/*.orkami.json`; it compiles to doc 09's `preliminaryKite`, point for point.
+- `Step.caption`, `Step.hold` and `Step.view` (view steps move no crease); in FOLD the caption is
+  the step frame's `frame_title`, with `frame_orkami:name`, `frame_orkami:hold` and
+  `frame_orkami:view`.
+- `flatFold` folds on a crease made before when its line runs along the selected layers' creases.
+- The playground's Script page: load or edit a script, its steps and captions, the compiler's
+  errors in place, scrub and play both ways.
 
 ### Changed
 

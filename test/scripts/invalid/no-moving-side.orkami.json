@@ -1,0 +1,15 @@
+{
+  "orkami": 1,
+  "steps": [
+    {
+      "fold": "valley",
+      "line": {
+        "through": [
+          "corner.tl",
+          "corner.br"
+        ]
+      },
+      "caption": "The diagonal."
+    }
+  ]
+}

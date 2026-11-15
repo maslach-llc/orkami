@@ -1,0 +1,14 @@
+{
+  "steps": [
+    {
+      "fold": "valley",
+      "line": {
+        "to": [
+          "corner.bl",
+          "corner.tl"
+        ]
+      },
+      "caption": "Fold the bottom edge up to the top."
+    }
+  ]
+}

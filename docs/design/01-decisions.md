@@ -727,7 +727,7 @@ left open:
   that cannot tell, a reverse fold's spine over its tip (its two layers turned a half turn opposite
   ways), is reversed by rule.
 
-## D23 (draft, doc 12 confirms). A model is written as a script of moves on landmarks
+## D23 (confirmed by doc 12, 2026-11-15). A model is written as a script of moves on landmarks
 
 **Decision.** A model's source is a JSON script: the sheet; named landmarks (corners, edge
 midpoints, the centre, intersections of creases, points where a crease meets an edge, flaps named by
@@ -748,3 +748,43 @@ would freeze one drawing and are what a copied crease pattern would look like.
 **Rules out.** Raw coordinates as the encoding of a traditional model (an escape hatch, flagged, for
 imported patterns only); a sink (refused by name); copied diagram text as captions; Rabbit Ear's
 `re:` keys as orkami's schema.
+
+**Confirmed 2026-11-15 (doc 12), with what building it settled.** `src/core/script/`: the format
+and its hand-written checks (`schema.ts`, `validateScript`), the compiler (`compile.ts`,
+`compile(script, size)`) and playback (`play.ts`, `playModel`); the reference is
+`docs/api/script.md`, the first script `models/preliminary-kite.orkami.json`, which compiles to doc
+09's TypeScript model point for point (every sample point of the paper within 1e-6 at every
+eighth of every step, the same layers at every keyframe). Six things the draft left open:
+
+- *Points are the sheet's, found in the image.* A built-in landmark is a point of the sheet, and
+  the paper is one piece, so it has one place in a keyframe's image however many layers cover it;
+  points built from others (`mid`, `along`, `meet`) are built in the image. "Points where a crease
+  meets an edge" and "intersections of creases" are `meet` of two lines through landmarks. A step's
+  `marks` name a point where the step ends and pin it to the top layer there, which is how a
+  script names "the tip" of a flap it made. Flaps are named by a point they hold (the smallest
+  free flap with a face holding it), not by the corner at their tip: a flap's tip is often not a
+  corner of the sheet, and the point a diagram's arrow starts from is.
+- *Layers are counted under the moving point.* A fold's `layers` (`top`, `n`, `all`) are the
+  layers under the axiom's moving point (the first point or line of `to`, `edgeTo`, `onto`, or the
+  step's `moving`), nudged a twentieth of the way toward where it lands, with all the paper
+  joined to them beyond the line (D22's tear rule, applied rather than refused). That is what a
+  diagram's "fold the top flap" means: the flap's under layer, held to it on a crease beyond the
+  line, comes too.
+- *The axioms the library needs.* O1 to O5 and O7, and the angle line. O6 (a cubic, two points onto two lines) is left
+  out until a model needs it. O3's two bisectors are told apart by the lines'
+  far ends (the angle the two given segments make), O5's two solutions by `pick`.
+- *Captions are required.* The draft made them optional; a step without words cannot be shown
+  beside the paper or read in a FOLD file, and playback shows the caption of the step being
+  played in either direction (at a keyframe, the step about to play). FOLD carries it as the
+  step frame's `frame_title` (the step's name under `frame_orkami:name`).
+- *View steps and collapses.* Turn over and rotate are model steps that move no crease
+  (`Step.view`): D19's view steps, so a step number in a script is a step number in the model.
+  After a turn over, `top` is the layer the visitor sees and a valley the paper's mountain. A
+  collapse onto a base is one step from the flat sheet along the engine's known path (D10): the
+  preliminary, waterbomb and kite bases; the bird, frog and fish bases are refused by name with
+  the moves to write instead, since the engine knows no one-step path for them. Pleat and crimp
+  are refused by name too (a pleat is two folds; a crimp, two reverse folds, is not a step yet).
+- *Fold and unfold.* `unfold` opens an earlier step's creases to the angles it found them at; a
+  later fold whose line runs along a crease made that way folds on it (`flatFold` with no cut).
+  The root face stays on the page: a fold that would move it whole is refused, as `throughFold`
+  refuses it (the first fold on the flat sheet is free, since it cuts the root).

@@ -1,0 +1,7 @@
+{
+  "orkami": 1,
+  "steps": [
+    { "collapse": "preliminary", "caption": "Collapse to the preliminary base." },
+    { "sink": "center", "caption": "Sink the top point." }
+  ]
+}

@@ -465,7 +465,7 @@ export function fromFOLD(json: FOLD, options: FromFOLDOptions = {}): Fold {
 
 const DEG = 180 / Math.PI
 
-/** A model as a FOLD file of class `diagrams`: the pattern as the `creasePattern` key frame and one `foldedForm` child frame per step's end, each inheriting from the previous (`frame_parent`, `frame_inherit`) and carrying that keyframe's fold angles, assignments, layer order and 3D vertices, the step's name as `frame_title` and its moves under `frame_orkami:` keys. */
+/** A model as a FOLD file of class `diagrams`: the pattern as the `creasePattern` key frame and one `foldedForm` child frame per step's end, each inheriting from the previous (`frame_parent`, `frame_inherit`) and carrying that keyframe's fold angles, assignments, layer order and 3D vertices, the step's caption (or, without one, its name) as `frame_title` and its moves, name, hold and view under `frame_orkami:` keys. */
 export function modelToFOLD(m: Model): FOLD {
   const { steps: _s, keys: _k, stacks: _st, ...pattern } = m
   const out = toFOLD(pattern)
@@ -483,7 +483,7 @@ export function modelToFOLD(m: Model): FOLD {
     const p = modelPose(m, k, tree)
     const stack = m.stacks[k]!
     const frame: FOLD = {
-      frame_title: step.name,
+      frame_title: step.caption ?? step.name,
       frame_classes: ['foldedForm'],
       frame_attributes: ['3D'],
       frame_parent: i,
@@ -504,6 +504,9 @@ export function modelToFOLD(m: Model): FOLD {
       faceOrders: stack.over.map(([a, b]): [number, number, number] => [faceIndex.get(a)!, faceIndex.get(b)!, stack.up[b] ?? 1]),
       'frame_orkami:moves': { ...step.moves },
       'frame_orkami:duration': step.duration,
+      ...(step.caption !== undefined ? { 'frame_orkami:name': step.name } : {}),
+      ...(step.hold !== undefined ? { 'frame_orkami:hold': step.hold } : {}),
+      ...(step.view ? { 'frame_orkami:view': { ...step.view } } : {}),
       ...(step.solve ? { 'frame_orkami:solve': [...step.solve] } : {}),
       ...(step.relax ? { 'frame_orkami:relax': [...step.relax] } : {}),
       ...(step.via ? { 'frame_orkami:via': { moves: { ...step.via.moves }, ...(step.via.at !== undefined ? { at: step.via.at } : {}), ...(step.via.solve ? { solve: [...step.via.solve] } : {}), ...(step.via.relax ? { relax: [...step.via.relax] } : {}) } } : {}),
@@ -553,7 +556,19 @@ export function modelFromFOLD(json: FOLD, options: FromFOLDOptions = {}): Model 
         if (Math.abs(r - (prev[id] ?? 0)) > 1e-9) moves[id] = r
       })
     }
-    const step: Step = { name: typeof f.frame_title === 'string' ? f.frame_title : `step ${steps.length + 1}`, moves }
+    const title = typeof f.frame_title === 'string' ? f.frame_title : undefined
+    const ownName = raw['frame_orkami:name']
+    // A captioned step keeps its name beside the caption it shows as the frame's title
+    const step: Step = typeof ownName === 'string' ? { name: ownName, moves, ...(title !== undefined ? { caption: title } : {}) } : { name: title ?? `step ${steps.length + 1}`, moves }
+    const hold = raw['frame_orkami:hold']
+    if (typeof hold === 'number') step.hold = hold
+    const view = raw['frame_orkami:view']
+    if (view && typeof view === 'object' && !isArray(view)) {
+      const v = view as Record<string, unknown>
+      step.view = {}
+      if (v.turnOver === true) step.view.turnOver = true
+      if (typeof v.rotate === 'number') step.view.rotate = v.rotate
+    }
     const duration = raw['frame_orkami:duration']
     if (typeof duration === 'number') step.duration = duration
     for (const key of ['solve', 'relax'] as const) {
