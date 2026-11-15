@@ -15,7 +15,8 @@ const PAGES = { folds: FoldsPage, sequence: SequencePage, models: ModelsPage, sc
 type Key = keyof typeof PAGES
 const LABELS: Record<Key, string> = { folds: 'Folds', sequence: 'Sequence', models: 'Models', script: 'Script', moves: 'Moves', page: 'Page', word: 'Word', look: 'Look', loader: 'Loader' }
 
-const read = (): Key => { const k = location.hash.slice(1); return k in PAGES ? k as Key : 'folds' }
+// A tab may carry options after a `?` (#models?model=crane)
+const read = (): Key => { const k = location.hash.slice(1).split('?')[0]!; return k in PAGES ? k as Key : 'folds' }
 const current = ref<Key>(read())
 const onHash = () => { current.value = read(); window.scrollTo(0, 0) }
 onMounted(() => window.addEventListener('hashchange', onHash))

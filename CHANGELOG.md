@@ -43,6 +43,20 @@ versions follow [semantic versioning](https://semver.org/) (before 1.0, a minor 
 - `flatFold` folds on a crease made before when its line runs along the selected layers' creases.
 - The playground's Script page: load or edit a script, its steps and captions, the compiler's
   errors in place, scrub and play both ways.
+- The traditional crane (doc 13): `models/crane.orkami.json`, 25 steps from the square through
+  the bird base, narrowing, neck, tail and head reverse folds to the wings, compiled into
+  `models.crane(size)` (`craneScript` beside it); every step ends flat-folded, every sampled frame
+  is rigid, joined and free of faces passing through faces, and its creases are the study's.
+  Its FOLD export is `docs/models/crane.fold` (`npm run models:fold`), its pattern and steps
+  `docs/models/crane.md`. WebGL only.
+- `spineFlap`: the flap a reverse fold acts on when none of `flaps()` holds it (a neck reversed
+  out of a body); a script's reverse step falls back to it. `Step.lead`, creases the solver's
+  predictor moves first, to pick a branch at a singular start (FOLD's `frame_orkami:lead`).
+- `CSS_MODEL_BUDGET` and `cssModelRefusal`: the CSS driver refuses a model past 48 faces or 16
+  layers by name (the crane), the WebGL driver draws it.
+- A script's marks are kept on the model (`extra['orkami:script'].marks`).
+- The playground's Models page: the crane (WebGL), each step's caption, fold up and unfold
+  buttons, the view steps turning the stage; `#models?model=crane` opens it.
 
 ### Changed
 
@@ -57,6 +71,16 @@ versions follow [semantic versioning](https://semver.org/) (before 1.0, a minor 
   is still too close to tell at 2 percent before the end. A frame Newton does not close in 64
   iterations is tried again with a cap sixteen times higher. D10's bisection counts only the
   driven creases off flat when it picks the closed or the flat end.
+- The moves fold real sequences (doc 13): a petal fold folds on kite creases made and unfolded
+  before and may have the root's side as its mirror (the back of a preliminary base); a reverse
+  fold acts on the folded part of a flap's hinge (a bird base's leg), reverses every spine crease
+  over its tip, and on a spine that carries an earlier reverse fold passes that fold's waypoint;
+  it is driven by whichever of its new creases plays. `flaps()` lists only flaps hanging on a
+  folded hinge. `model()` tries each solver set again with the closing creases the step does not
+  name held. `flatFoldable` skips a vertex no folded crease reaches.
+- The playground's Script page turns the view over about the page's vertical and rotates it
+  counterclockwise as seen, as the script reference says (it rotated clockwise, about the
+  paper's own axis).
 
 ## [0.2.0] - 2026-11-10
 

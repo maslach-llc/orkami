@@ -412,6 +412,7 @@ export function carrySteps(m: Model, s: SplitResult): Step[] {
     const solve = list(st.solve), relax = list(st.relax)
     if (solve) out.solve = solve
     if (relax) out.relax = relax
+    if (st.lead) out.lead = st.lead.flatMap(id => s.split[id] ?? [id])
     if (st.schedule) {
       out.schedule = {}
       for (const [id, e] of Object.entries(st.schedule)) for (const p of s.split[id] ?? [id]) if (tree.has(p)) out.schedule[p] = e

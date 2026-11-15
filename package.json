@@ -69,7 +69,8 @@
     "verify": "npm run typecheck && npm test && npm run build && npm run release-check",
     "play": "vite --config playground/vite.config.ts",
     "play:build": "vite build --config playground/vite.config.ts",
-    "release-check": "node scripts/release-check.mjs"
+    "release-check": "node scripts/release-check.mjs",
+    "models:fold": "node scripts/models-fold.ts"
   },
   "devDependencies": {
     "@types/three": "0.186.0",

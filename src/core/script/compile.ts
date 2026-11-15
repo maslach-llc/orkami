@@ -22,7 +22,7 @@ import { kite } from '../folds/kite.ts'
 import { preliminary } from '../folds/preliminary.ts'
 import { waterbomb } from '../folds/waterbomb.ts'
 import { model, stepsOf, type Model, type Step } from '../model.ts'
-import { flaps, flatFold, petalFold, rabbitEar, reverseFold, squashFold, type Flap } from '../moves.ts'
+import { flaps, flatFold, petalFold, rabbitEar, reverseFold, spineFlap, squashFold, type Flap } from '../moves.ts'
 import { beyond, keyImage, lineThrough, sideOf, type FaceImage, type ImageLine } from '../through.ts'
 import { BUILT_IN, ScriptError, stepKind, validateScript, type Axiom, type LineRef, type PointRef, type Script, type ScriptStep } from './schema.ts'
 
@@ -284,9 +284,23 @@ function compileStep(c: Ctx, s: ScriptStep, n: number, sheet: { width: number; h
     }
     case 'reverse': {
       const st = s as Extract<ScriptStep, { reverse: string }>
-      const f = flapAt(c, st.flap, `${st.reverse} reverse fold`)
       const { line: l } = axiomLine(c, st.line)
-      return reverseFold(m, k, f.id, l, { inside: st.reverse === 'inside', tag }).model
+      const move = `${st.reverse} reverse fold`
+      const inside = st.reverse === 'inside'
+      // The flap of the keyframe that holds the point; when none holds it that the line can reverse
+      // (a neck reversed out of a body is joined to it across its first line, so no line of the image
+      // cuts it off whole), the paper on the point's side of the line, folded on the spine it crosses
+      let first: Error
+      try {
+        return reverseFold(m, k, flapAt(c, st.flap, move).id, l, { inside, tag }).model
+      } catch (e) {
+        first = e as Error
+        if (!/no free flap holds|does not cross|is pinned|not folded on its spine/.test(first.message)) throw first
+      }
+      const at = point(c, st.flap)
+      const spine = spineFlap(m, k, l, at.img, at.sheet)
+      if (!spine) throw first
+      return reverseFold(m, k, spine, l, { inside, tag, tip: at.img }).model
     }
     case 'squash': {
       const f = flapAt(c, (s as Extract<ScriptStep, { squash: unknown }>).squash, 'squash fold')
@@ -372,7 +386,7 @@ export function compile(script: unknown, size = 240): Model {
     }
   })
   if (sc.name) m.name = sc.name
-  m.extra = { ...(m.extra ?? {}), 'orkami:script': { ...(sc.title ? { title: sc.title } : {}), ...(sc.source ? { source: sc.source } : {}), ...(sc.paper ? { paper: { ...sc.paper } } : {}) } }
+  m.extra = { ...(m.extra ?? {}), 'orkami:script': { ...(sc.title ? { title: sc.title } : {}), ...(sc.source ? { source: sc.source } : {}), ...(sc.paper ? { paper: { ...sc.paper } } : {}), ...(marks.size ? { marks: Object.fromEntries([...marks].map(([k, p]) => [k, [p[0], p[1]]])) } : {}) } }
   return m
 }
 

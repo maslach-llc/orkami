@@ -509,6 +509,7 @@ export function modelToFOLD(m: Model): FOLD {
       ...(step.view ? { 'frame_orkami:view': { ...step.view } } : {}),
       ...(step.solve ? { 'frame_orkami:solve': [...step.solve] } : {}),
       ...(step.relax ? { 'frame_orkami:relax': [...step.relax] } : {}),
+      ...(step.lead ? { 'frame_orkami:lead': [...step.lead] } : {}),
       ...(step.via ? { 'frame_orkami:via': { moves: { ...step.via.moves }, ...(step.via.at !== undefined ? { at: step.via.at } : {}), ...(step.via.solve ? { solve: [...step.via.solve] } : {}), ...(step.via.relax ? { relax: [...step.via.relax] } : {}) } } : {}),
       ...(step.schedule ? { 'frame_orkami:schedule': Object.fromEntries(Object.entries(step.schedule).map(([id, e]) => [id, { start: e.start, duration: e.duration }])) } : {}),
     }
@@ -571,7 +572,7 @@ export function modelFromFOLD(json: FOLD, options: FromFOLDOptions = {}): Model 
     }
     const duration = raw['frame_orkami:duration']
     if (typeof duration === 'number') step.duration = duration
-    for (const key of ['solve', 'relax'] as const) {
+    for (const key of ['solve', 'relax', 'lead'] as const) {
       const list = raw[`frame_orkami:${key}`]
       if (isArray(list)) step[key] = list.map(String)
     }

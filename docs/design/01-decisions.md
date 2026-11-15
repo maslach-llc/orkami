@@ -665,6 +665,23 @@ Where a relaxed set is still the answer (a reverse fold whose flap cannot open w
 paper the step must not touch, as the crane's neck may), the widening stays as doc 10 built it,
 now inside each part of a step with a waypoint.
 
+**Folded on the crane, 2026-11-15 (doc 13), answering the study's Q1.** The neck's and the tail's
+relaxed path is the waypoint alone: the leg's spine opens flat through O and the solver closes O
+with no wider set; the wings open with it and close again, and no two faces pass through each other
+at the sampled frames. Two things the crane added:
+
+- *A reverse fold on a reverse fold.* The head's spine is the neck, which carries the neck's own
+  reverse vertex; with the head's spine flat that vertex keeps only two folded creases, which
+  cannot stay folded, so the head's waypoint is the neck's (the leg open flat, both folds' creases
+  flat) and both vertices fold their reverse branch from there together. From that singular start
+  the predictor takes the spine-folded branch at the second vertex unless the creases off the spine
+  lead it (`Step.lead`), which names a branch, not a path: every frame is still closed by Newton.
+  On screen the neck drops back to a leg and rises again with its head: a motion paper can make,
+  and the owner's look check decides whether it reads well enough or wants the fallback.
+- *A closing crease the step only passes.* At a flat-folded vertex of many creases (the bird base's
+  centre) a closing crease is free to first order, and Newton let one drift off the petal's path;
+  `model()` tries each solver set again with the closing creases the step does not name held.
+
 ## D22 (confirmed by doc 11, 2026-11-15). A crease made through layers is the fold line mapped back through each layer
 
 **Decision.** `throughFold` takes a step's fold line in the folded image (the flat-folded state the
