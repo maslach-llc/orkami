@@ -1,0 +1,15 @@
+{
+  "orkami": 1,
+  "steps": [
+    {
+      "fold": "valley",
+      "line": {
+        "cubic": [
+          "corner.bl",
+          "corner.tl"
+        ]
+      },
+      "caption": "Axiom 6."
+    }
+  ]
+}

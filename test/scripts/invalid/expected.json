@@ -1,0 +1,86 @@
+{
+  "sink.orkami.json": {
+    "step": 2,
+    "message": "a sink is not a move this engine makes (D23)"
+  },
+  "unknown-key.orkami.json": {
+    "step": null,
+    "message": "the script has an unknown key `colour`"
+  },
+  "version-2.orkami.json": {
+    "step": null,
+    "message": "version 2 is not one this engine reads"
+  },
+  "no-version.orkami.json": {
+    "step": null,
+    "message": "no `orkami` version"
+  },
+  "no-steps.orkami.json": {
+    "step": null,
+    "message": "steps must be a list of at least one step"
+  },
+  "step-unknown-key.orkami.json": {
+    "step": 2,
+    "message": "has an unknown key `angel`"
+  },
+  "no-caption.orkami.json": {
+    "step": 1,
+    "message": "the step has no caption"
+  },
+  "two-moves.orkami.json": {
+    "step": 1,
+    "message": "a step does one thing"
+  },
+  "unknown-axiom.orkami.json": {
+    "step": 1,
+    "message": "names no axiom"
+  },
+  "builtin-landmark.orkami.json": {
+    "step": null,
+    "message": "landmark `center` is built in"
+  },
+  "unknown-landmark.orkami.json": {
+    "step": 2,
+    "message": "no landmark `tip`"
+  },
+  "collapse-late.orkami.json": {
+    "step": 2,
+    "message": "a collapse onto a base starts from the flat sheet"
+  },
+  "bird-base.orkami.json": {
+    "step": 1,
+    "message": "no one-step path for the bird base"
+  },
+  "unfold-later.orkami.json": {
+    "step": 2,
+    "message": "step 3 is not an earlier step"
+  },
+  "unfold-unknown.orkami.json": {
+    "step": 2,
+    "message": "no step has the id `diagonal`"
+  },
+  "no-flap.orkami.json": {
+    "step": 1,
+    "message": "no free flap holds `corner.tr`"
+  },
+  "point-on-itself.orkami.json": {
+    "step": 1,
+    "message": "`corner.tl` already lies on `corner.tl`"
+  },
+  "too-many-layers.orkami.json": {
+    "step": 1,
+    "message": "the fold acts on 3 layers, but there are 1"
+  },
+  "no-moving-side.orkami.json": {
+    "step": 1,
+    "message": "give the step a `moving` point"
+  },
+  "line-misses.orkami.json": {
+    "step": 2,
+    "message": "there is no paper under"
+  },
+  "duplicate-id.orkami.json": {
+    "step": 2,
+    "message": "id `a` is used by an earlier step"
+  }
+}

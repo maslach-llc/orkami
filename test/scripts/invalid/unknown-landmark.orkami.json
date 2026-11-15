@@ -1,0 +1,25 @@
+{
+  "orkami": 1,
+  "steps": [
+    {
+      "fold": "valley",
+      "line": {
+        "to": [
+          "corner.bl",
+          "corner.tl"
+        ]
+      },
+      "caption": "Fold the bottom edge up to the top."
+    },
+    {
+      "fold": "valley",
+      "line": {
+        "to": [
+          "tip",
+          "corner.tl"
+        ]
+      },
+      "caption": "Fold the tip up."
+    }
+  ]
+}

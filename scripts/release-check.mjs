@@ -25,6 +25,12 @@ for (const need of ['package.json', 'README.md', 'LICENSE', 'NOTICE.md', 'dist/i
 const targets = (v) => typeof v === 'string' ? [v] : Object.values(v).flatMap(targets)
 for (const [entry, v] of Object.entries(pkg.exports)) {
   for (const t of targets(v)) {
+    if (t.includes('*')) {
+      // A pattern export (the model scripts): it must match at least one file npm pack ships
+      const re = new RegExp('^' + t.replace(/^\.\//, '').split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]+') + '$')
+      if (!files.some(f => re.test(f))) problems.push(`exports["${entry}"] matches no file npm pack would ship (${t})`)
+      continue
+    }
     if (!existsSync(join(root, t))) problems.push(`exports["${entry}"] points at ${t}, which does not exist (build first)`)
     else if (!files.includes(t.replace(/^\.\//, ''))) problems.push(`exports["${entry}"] points at ${t}, which npm pack would not ship`)
   }

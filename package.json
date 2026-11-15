@@ -43,11 +43,13 @@
       "import": "./dist/vue/index.js"
     },
     "./orkami.css": "./dist/orkami.css",
+    "./models/*.orkami.json": "./models/*.orkami.json",
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
     "src",
+    "models",
     "README.md",
     "LICENSE",
     "NOTICE.md",

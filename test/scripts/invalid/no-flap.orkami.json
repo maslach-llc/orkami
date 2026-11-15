@@ -1,0 +1,9 @@
+{
+  "orkami": 1,
+  "steps": [
+    {
+      "squash": "corner.tr",
+      "caption": "Squash the corner."
+    }
+  ]
+}

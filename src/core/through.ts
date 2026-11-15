@@ -406,6 +406,9 @@ export function carrySteps(m: Model, s: SplitResult): Step[] {
   const list = (l: CreaseId[] | undefined) => l ? l.flatMap(id => (s.split[id] ?? [id]).filter(p => tree.has(p))) : undefined
   return m.steps.map(st => {
     const out: Step = { name: st.name, moves: moves(st.moves), duration: st.duration }
+    if (st.caption !== undefined) out.caption = st.caption
+    if (st.hold !== undefined) out.hold = st.hold
+    if (st.view) out.view = { ...st.view }
     const solve = list(st.solve), relax = list(st.relax)
     if (solve) out.solve = solve
     if (relax) out.relax = relax
