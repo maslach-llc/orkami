@@ -45,6 +45,8 @@ export interface Step {
   solve?: CreaseId[]
   /** Tree creases the step may open on its way and must bring back to their start angle by its end (D21's relaxed set), when its own creases have no rigid path. Widened toward the root by `model()` when needed. */
   relax?: CreaseId[]
+  /** Creases the general solver's predictor moves ahead of the rest as the step leaves its start (D20): where the start is a singular point with several branches (a flat vertex), the creases whose turning picks the step's branch. A reverse fold on a spine that already holds one names its creases off the spine, so both vertices leave flat on their reverse branch. Only a branch choice: every frame is still closed by Newton. */
+  lead?: CreaseId[]
   /** A rest state the step passes through on its way (D21 as doc 11 confirms it): the paper goes from the step's start to the waypoint over the first `at` of the step, then from the waypoint to the step's end. A reverse fold passes its flat vertex this way (the flap's spine opens flat, then the reverse branch folds), a squash its flap standing up. `solve` and `relax` above are the second part's; the waypoint's own are here. A step with a waypoint takes no schedule. */
   via?: Waypoint
   /** What the step does, in plain words, for a caption beside the paper (a script's step's `caption`, D23). */
@@ -150,6 +152,8 @@ function closeHard(loops: VertexLoop[], angles: Record<CreaseId, number>, unknow
   return closeLoops(loops, angles, unknowns, { iterations: SOLVER.iterations * 16 })
 }
 
+/** How much faster the predictor moves a step's lead creases. */
+const LEAD = 6
 /** The table's resolution: the unknowns are solved at this many even steps of progress when a model is built. */
 const TABLE = 64
 /** How near the general solver must end to a step's targets before they are taken exactly (radians: a flat fold is a singular point, where Newton closes the loop to the tolerance with the angle only to about its square root). */
@@ -183,7 +187,7 @@ function stepLoops(fold: Fold, cl: StepClosure): VertexLoop[] {
  * warm-started from the last and carried toward the step's targets. Throws, naming the step and
  * the vertex, when a frame does not close or the path does not reach the step's end.
  */
-function planStep(fold: Fold, step: Step, label: string, from: Record<CreaseId, number>, relaxed: CreaseId[]): StepClosure {
+function planStep(fold: Fold, step: Step, label: string, from: Record<CreaseId, number>, relaxed: CreaseId[], holdClosing = false): StepClosure {
   const loops = vertexLoops(fold)
   const closing = new Set(fold.creases.filter(c => c.closing).map(c => c.id))
   const tree = new Set(treeCreases(fold).map(c => c.id))
@@ -221,7 +225,7 @@ function planStep(fold: Fold, step: Step, label: string, from: Record<CreaseId, 
   for (;;) {
     const touched = touchedLoops(loops, new Set([...unknowns, ...driven]))
     const before = unknowns.size
-    for (const l of touched) for (const r of l.rays) if (closing.has(r.crease)) unknowns.add(r.crease)
+    for (const l of touched) for (const r of l.rays) if (closing.has(r.crease) && (!holdClosing || r.crease in step.moves)) unknowns.add(r.crease)
     if (unknowns.size === before) break
   }
   const ids = [...unknowns]
@@ -237,7 +241,10 @@ function planStep(fold: Fold, step: Step, label: string, from: Record<CreaseId, 
     return sign(c.assignment) * c.closed
   })
   const start = ids.map(id => from[id] ?? 0)
-  const hint = (x: number) => { const p = progress({ start: 0, duration: 1 }, x); return ids.map((_, i) => start[i]! + (goal[i]! - start[i]!) * p) }
+  // The predictor: each unknown along the straight path from its start to its goal; a lead crease
+  // LEAD times as fast until it gets there, so a singular start leaves on the branch it turns
+  const lead = new Set(step.lead ?? [])
+  const hint = (x: number) => { const p = progress({ start: 0, duration: 1 }, x); return ids.map((id, i) => start[i]! + (goal[i]! - start[i]!) * (lead.has(id) ? Math.min(1, p * LEAD) : p)) }
   // One frame from (x0, its angles) to x1: the warm start carried toward the targets, then Newton
   const frame = (x0: number, x1: number, before: number[]) => {
     const angles = drivenAngles(fold, step, from, x1)
@@ -378,17 +385,23 @@ export function model(pattern: Fold, steps: Step[]): Model {
       // The general solver (D20), on the step's own creases, then over D21's relaxed sets
       const attempts = [s.relax ?? [], ...relaxRings(pattern, s, tree)]
       let first: Error | null = null
-      for (const relaxed of attempts) {
-        try {
-          s.closure = planStep(pattern, s, label, from, relaxed)
-        } catch (e) {
-          first ??= e as Error
-          continue
+      // Each set first with every closing crease at the loops it touches free, then with the ones the
+      // step does not name held where they are: a closing crease at a flat-folded vertex the step only
+      // passes by (the centre of a bird base, where a petal's hinge is a closing crease) is free to
+      // first order there, and Newton lets it drift off the path
+      search: for (const relaxed of attempts) {
+        for (const hold of [false, true]) {
+          try {
+            s.closure = planStep(pattern, s, label, from, relaxed, hold)
+          } catch (e) {
+            first ??= e as Error
+            continue
+          }
+          run = sampled()
+          if (!run.torn) break search
+          first ??= new Error(`${label} tears the sheet at crease ${run.torn.crease} (${run.torn.gap.toExponential(2)} apart at ${run.torn.x} of the step)`)
+          delete s.closure
         }
-        run = sampled()
-        if (!run.torn) break
-        first ??= new Error(`${label} tears the sheet at crease ${run.torn.crease} (${run.torn.gap.toExponential(2)} apart at ${run.torn.x} of the step)`)
-        delete s.closure
       }
       if (!s.closure || !run || run.torn) throw new Error(`${first!.message}; no relaxed set of the flaps it acts on, up to the root, gives it a rigid path either (D21)`)
     }
@@ -416,7 +429,7 @@ export function model(pattern: Fold, steps: Step[]): Model {
     // Through the waypoint: two parts, each played as a step of its own
     const first: StepPart = { step: { name: s.name, moves: s.via.moves, ...(s.via.solve ? { solve: s.via.solve } : {}), ...(s.via.relax ? { relax: s.via.relax } : {}) }, from }
     const mid = play(first.step, from, `${label}, to its waypoint`)
-    const second: StepPart = { step: { name: s.name, moves: s.moves, ...(s.solve ? { solve: s.solve } : {}), ...(s.relax ? { relax: s.relax } : {}) }, from: mid }
+    const second: StepPart = { step: { name: s.name, moves: s.moves, ...(s.solve ? { solve: s.solve } : {}), ...(s.relax ? { relax: s.relax } : {}), ...(s.lead ? { lead: s.lead } : {}) }, from: mid }
     keys.push(play(second.step, mid, `${label}, from its waypoint`))
     s.parts = { at: s.via.at ?? 0.5, first, second }
   })

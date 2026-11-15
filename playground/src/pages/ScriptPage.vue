@@ -101,7 +101,8 @@ const current = computed(() => !error.value && model.value !== null)
 const caption = computed(() => model.value ? captionAt(model.value, s.value, dir.value) : '')
 const playing = computed(() => model.value ? stepPlaying(model.value, s.value, dir.value) : -1)
 const view = computed(() => model.value ? viewAt(model.value, s.value) : { turn: 0, rotate: 0 })
-const turn = computed(() => `rotate(${view.value.rotate}deg) rotateY(${view.value.turn}deg)`)
+// Turned over about the page's vertical (outermost), turned on the page counterclockwise as seen
+const turn = computed(() => `rotateY(${view.value.turn}deg) rotate(${-view.value.rotate}deg)`)
 
 build()
 </script>

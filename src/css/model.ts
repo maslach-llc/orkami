@@ -76,8 +76,30 @@ interface Drawn {
   lines: { id: CreaseId; el: Element }[]
 }
 
-/** Builds the model's paper inside `el` once, at `options.at`, and returns the handle that drives it. */
+/**
+ * What the CSS driver takes on (doc 13): every face is two clipped elements nested down its hinge
+ * chain and every layer of a rest state a sub-pixel lift, so a model with many faces or a deep
+ * stack asks the compositor for more 3D layers than it keeps apart (faces flicker through each
+ * other, flattened stacks). A model past either budget is refused by name; the WebGL driver draws
+ * it. The budget is a design limit, set with the crane (80 faces, 39 layers deep) on the far side
+ * of it and the preliminary kite (12, 5) well inside, for the owner's look check to confirm.
+ */
+export const CSS_MODEL_BUDGET = { faces: 48, layers: 16 }
+
+/** Why the CSS driver refuses a model (`CSS_MODEL_BUDGET`), or null when it draws it. */
+export function cssModelRefusal(model: Model): string | null {
+  const faces = model.faces.filter(f => !f.page).length
+  const layers = Math.max(0, ...model.stacks.map(st => { const v = Object.values(st.layer); return v.length ? Math.max(...v) - Math.min(...v) + 1 : 0 }))
+  const name = model.name ? `the ${model.name} model` : 'the model'
+  if (faces > CSS_MODEL_BUDGET.faces) return `${name} has ${faces} faces and the CSS driver composites at most ${CSS_MODEL_BUDGET.faces}: draw it with the WebGL driver (orkami/three)`
+  if (layers > CSS_MODEL_BUDGET.layers) return `${name} stacks ${layers} layers and the CSS driver keeps at most ${CSS_MODEL_BUDGET.layers} apart: draw it with the WebGL driver (orkami/three)`
+  return null
+}
+
+/** Builds the model's paper inside `el` once, at `options.at`, and returns the handle that drives it. Refuses a model past `CSS_MODEL_BUDGET`, naming why. */
 export function mountModel(el: HTMLElement, model: Model, options: ModelMountOptions = {}): ModelHandle {
+  const refusal = cssModelRefusal(model)
+  if (refusal) throw new Error(refusal)
   const doc = el.ownerDocument
   const win = doc.defaultView
   const style = makeStyle(options.style as StyleOverrides | undefined)

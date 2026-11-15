@@ -90,6 +90,10 @@ await s.play(handle)                 // lit, shadowed, landing flat
 | `waterbomb` | the base: diagonals valley, midlines mountain (seen from the side that faces you), closed by a solver | square |
 | `preliminary` | the base: midlines valley, diagonals mountain (seen from the side that faces you), closed by a solver | square |
 
+Models folded in steps are written as scripts of moves (`docs/api/script.md`): the library has
+the preliminary base with kite folds and the traditional crane, 25 steps from the square to the
+bird (`models.crane`, drawn by the WebGL driver; `docs/models/crane.md`).
+
 A fold built for a rectangle it does not suit still folds honestly; the two bases refuse a
 rectangle, since their pattern cannot close on one. The wordmark glyphs (`wordFold`, `wordSvg`)
 are letters built as folds.

@@ -104,7 +104,10 @@ length at the default pace; by default the engine's pace for its reach, 700 ms f
 - `{ "unfold": id | n }`: opens step `n` (or the step with that id), an earlier one, back to where
   it found its creases. Fold and unfold, the diagram's pre-crease, is a fold followed by this.
 - `{ "reverse": "inside" | "outside", "flap": point, "line": axiom }`: the reverse fold on the flap
-  that holds the point, along the line (the engine's `reverseFold`: inside needs the line to meet
+  that holds the point, along the line; when no flap holds it that the line can reverse (a neck
+  reversed out of a body: joined to it across its first line, no line of the image cuts it off
+  whole), the paper on the point's side of the line folded on the spine the line crosses, the
+  point naming the spine when it lies on one (`spineFlap`) (the engine's `reverseFold`: inside needs the line to meet
   the flap's spine at under 90 degrees on the tip's side, outside over 90).
 - `{ "squash": point }`, `{ "petal": point }`: the squash or petal fold on the flap that holds the
   point (`squashFold`, `petalFold`; the petal finds its own line).
@@ -153,7 +156,8 @@ each must give in `expected.json`.
   `paper`, `size` wide), and adds each step; each model step carries the script step's `caption`,
   `hold` and `duration`, its `id` as its `name` (else the move's name: `valley fold`, `squash
   fold`, `unfold step 1`, ...), and a view step its `view`. The new creases are tagged `s<n>`
-  for step n. `VIEW_DURATION` (700 ms).
+  for step n. The marks the steps pinned are in `model.extra['orkami:script'].marks`, each a
+  point of the sheet, for tools (`resolvePoint`'s `marks`). `VIEW_DURATION` (700 ms).
 - `resolvePoint(m, k, point, { landmarks?, marks?, flipped? })` and `resolveAxiom(m, k, axiom,
   options)`: a point, or an axiom's line `{ line, moving? }`, in the image of keyframe k: what
   `compile` does for each step, for tools and tests.

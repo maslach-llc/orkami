@@ -27,9 +27,9 @@
 // vertex meet), the squash its flap standing up on its hinge. The petal and the rabbit ear are
 // one rigid motion each (study 04, section 1).
 import { apply, invert, reflect, type Pt } from './affine.ts'
-import { area, centroid, cross, overlaps, tolerance, treeCreases, type CreaseId, type Face, type FaceId, type Fold } from './fold.ts'
+import { area, centroid, cross, overlaps, tolerance, treeCreases, type Crease, type CreaseId, type Face, type FaceId, type Fold } from './fold.ts'
 import { faceNormal } from './light.ts'
-import { model, stepsOf, type Model, type Step } from './model.ts'
+import { model, modelPose, stepsOf, type Model, type Step } from './model.ts'
 import { dihedral, poseAngles, type FacePose, type Pose } from './pose.ts'
 import { multiply, rotation, type Mat4 } from './space.ts'
 import { carrySteps, chord, keyImage, lineThrough, sideOf, splitPattern, throughFold, type Cut, type FaceImage, type ImageLine } from './through.ts'
@@ -65,6 +65,7 @@ const FLAT = 1e-6
 const NEAR = 1e-3, SNAP = 0.02
 
 const collinear = (l: ImageLine, p: Pt, tol: number) => Math.abs(sideOf(l, p)) <= tol
+const sub = (a: Pt, b: Pt): Pt => [a[0] - b[0], a[1] - b[1]]
 const along = (l: ImageLine, p: Pt) => (p[0] - l.point[0]) * l.dir[0] + (p[1] - l.point[1]) * l.dir[1]
 
 /** The faces whose images share area with `id`'s and lie over it (`dir` 1) or under it (-1). */
@@ -83,7 +84,7 @@ function covering(image: Record<FaceId, FaceImage>, id: FaceId, others: FaceId[]
  * turn toward the visitor or away (a flap with a face outside it lying over one of its faces is
  * pinned on that side). A move names one of them.
  */
-export function flaps(m: Model, atStep: number): Flap[] {
+export function flaps(m: Model, atStep: number, options: { root?: boolean } = {}): Flap[] {
   const image = keyImage(m, atStep)
   const key = m.keys[atStep]!
   const tol = tolerance(m) * 10
@@ -117,10 +118,12 @@ export function flaps(m: Model, atStep: number): Flap[] {
     }
     const rootComp = comp.get(m.root)!
     for (let k = 0; k < n; k++) {
-      if (k === rootComp) continue
+      if (k === rootComp && !options.root) continue
       const faces = m.faces.filter(f => comp.get(f.id) === k).map(f => f.id)
       const hinges = [...on].filter(id => { const c = m.creases.find(c => c.id === id)!; return (comp.get(c.parent) === k) !== (comp.get(c.child) === k) })
-      if (!hinges.length) continue
+      // A flap hangs on a folded hinge: paper cut off only by flat creases on the line (a crease made
+      // and unfolded) lies in the sheet, it is no flap
+      if (!hinges.some(h => Math.abs(Math.abs(key[h] ?? 0) - Math.PI) <= FLAT)) continue
       faces.sort((a, b) => image[b]!.layer - image[a]!.layer)
       const id = faces.join('+')
       if (seen.has(id)) continue
@@ -138,11 +141,113 @@ export function flaps(m: Model, atStep: number): Flap[] {
   return out
 }
 
+/**
+ * The flap a reverse fold on `line` acts on when no flap of `flaps()` holds it: the paper on the
+ * tip's side of the line (the side of `at`), folded on a spine the line crosses (creases at a half
+ * turn on one image line), one side of that spine. A neck reverse folded up out of a bird base is
+ * one: its layers are joined to the body across the line it was reversed on, so no line of the image
+ * cuts it off whole, but its tip hangs on its spine like any flap. Null when the line crosses no
+ * folded spine there. Of two spines the line crosses, the one nearest `at`.
+ */
+export function spineFlap(m: Model, atStep: number, line: ImageLine, at: Pt, onSheet?: Pt): Flap | null {
+  const image = keyImage(m, atStep)
+  const key = m.keys[atStep]!
+  const tol = tolerance(m) * 10
+  const s = Math.sign(sideOf(line, at))
+  if (!s) return null
+  const seg = (c: { parent: FaceId; a: Pt; b: Pt }) => [apply(image[c.parent]!.map, c.a), apply(image[c.parent]!.map, c.b)] as [Pt, Pt]
+  // Folded creases the line crosses, nearest `at` first
+  const crossing = m.creases.filter(c => image[c.parent] && image[c.child] && Math.abs(Math.abs(key[c.id] ?? 0) - Math.PI) <= FLAT).map(c => {
+    const [a, b] = seg(c)
+    const da = sideOf(line, a), db = sideOf(line, b)
+    if (!((da > tol && db < -tol) || (da < -tol && db > tol))) return null
+    const x = meetLines(line, lineThrough(a, b))!
+    return { c, a, b, d: Math.hypot(x[0] - at[0], x[1] - at[1]) }
+  }).filter(<T>(v: T | null): v is T => v !== null)
+  // A sheet point on a crease names that crease's line of the sheet as the spine
+  const holdsPt = (c: Crease) => !!onSheet && Math.abs(cross(sub(c.b, c.a), sub(onSheet, c.a))) / (Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]) || 1) <= tol
+  // nearest the point along the sheet first (two legs' spines lie on one diagonal of the sheet)
+  const sheetGap = (c: Crease) => {
+    if (!onSheet) return 0
+    const u = sub(c.b, c.a), l2 = u[0] * u[0] + u[1] * u[1] || 1
+    const t = Math.max(0, Math.min(1, ((onSheet[0] - c.a[0]) * u[0] + (onSheet[1] - c.a[1]) * u[1]) / l2))
+    return Math.hypot(c.a[0] + u[0] * t - onSheet[0], c.a[1] + u[1] * t - onSheet[1])
+  }
+  crossing.sort((u, w) => Number(holdsPt(w.c)) - Number(holdsPt(u.c)) || sheetGap(u.c) - sheetGap(w.c) || u.d - w.d)
+  const sheet = m.faces.filter(f => !f.page)
+  for (const first of crossing) {
+    const S = lineThrough(first.a, first.b)
+    // The spine: the creases on its image line that are also on its line of the sheet (others folded
+    // onto the same image line, a narrowed edge, join the layers of one side)
+    const sheetLine = lineThrough(first.c.a, first.c.b)
+    // (cut along the whole of that line of the sheet: a tip reversed on it before lies elsewhere in the image)
+    const onSheetLine = new Set(m.creases.filter(c => collinear(sheetLine, c.a, tol) && collinear(sheetLine, c.b, tol)).map(c => c.id))
+    const onS = new Set([...onSheetLine].filter(id => { const c = m.creases.find(c => c.id === id)!; if (!image[c.parent] || !image[c.child]) return false; const [a, b] = seg(c); return collinear(S, a, tol) && collinear(S, b, tol) }))
+    // The tip region: faces with paper on the tip's side, joined there by creases off the spine line
+    const inTip = (id: FaceId) => { const im = image[id]; return !!im && (chord(im.pts, line, tol) !== null || Math.sign(sideOf(line, centroid(im.pts))) === s) }
+    const comp = new Map<FaceId, number>()
+    let n = 0
+    for (const f of sheet) {
+      if (comp.has(f.id) || !inTip(f.id)) continue
+      const q = [f.id]
+      comp.set(f.id, n)
+      while (q.length) {
+        const id = q.shift()!
+        for (const c of m.creases) {
+          if (onSheetLine.has(c.id)) continue
+          const o = c.parent === id ? c.child : c.child === id ? c.parent : null
+          if (!o || comp.has(o) || !inTip(o)) continue
+          const [a, b] = seg(c)
+          if (!(sideOf(line, a) * s > tol || sideOf(line, b) * s > tol)) continue
+          comp.set(o, n)
+          q.push(o)
+        }
+      }
+      n++
+    }
+    const c0 = first.c
+    const k0 = comp.get(c0.parent), k1 = comp.get(c0.child)
+    if (k0 === undefined || k1 === undefined || k0 === k1) continue
+    // The flap: the side of the spine away from the root, else the one on top
+    const sideFaces = (k: number) => sheet.filter(f => comp.get(f.id) === k).map(f => f.id)
+    const A = sideFaces(k0), B = sideFaces(k1)
+    const layerOf = (ids: FaceId[]) => ids.reduce((v, id) => v + image[id]!.layer, 0) / ids.length
+    const faces = A.includes(m.root) ? B : B.includes(m.root) ? A : layerOf(A) >= layerOf(B) ? A : B
+    const other = faces === A ? B : A
+    const hinges = [...onS].filter(id => { const c = m.creases.find(c => c.id === id)!; return (faces.includes(c.parent) && other.includes(c.child)) || (faces.includes(c.child) && other.includes(c.parent)) })
+    if (!hinges.length) continue
+    faces.sort((a, b) => image[b]!.layer - image[a]!.layer)
+    const pts = hinges.flatMap(h => seg(m.creases.find(c => c.id === h)!))
+    pts.sort((p, q) => along(S, p) - along(S, q))
+    // Free on a side when no paper of the tip's side outside the two halves lies over it there (the
+    // tip turns in between the halves or around them, not through the rest of the model)
+    const rest = sheet.map(f => f.id).filter(id => !faces.includes(id) && !other.includes(id) && inTip(id))
+    const tipPart: Record<FaceId, FaceImage> = {}
+    for (const id of [...faces, ...rest]) tipPart[id] = { ...image[id]!, pts: halfPlane(image[id]!.pts, line, s) }
+    const shown = (ids: FaceId[]) => ids.filter(id => tipPart[id]!.pts.length >= 3)
+    const free = { front: shown(faces).every(f => !covering(tipPart, f, shown(rest), 1, tol)), back: shown(faces).every(f => !covering(tipPart, f, shown(rest), -1, tol)) }
+    return { id: faces.join('+'), faces, hinges, line: S, ends: [pts[0]!, pts[pts.length - 1]!], free }
+  }
+  return null
+}
+
+/** The part of a convex polygon on side `s` of a line (Sutherland-Hodgman against one edge). */
+function halfPlane(pts: Pt[], l: ImageLine, s: number): Pt[] {
+  const out: Pt[] = []
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i]!, b = pts[(i + 1) % pts.length]!
+    const da = sideOf(l, a) * s, db = sideOf(l, b) * s
+    if (da >= 0) out.push(a)
+    if ((da >= 0) !== (db >= 0)) { const t = da / (da - db); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]) }
+  }
+  return out
+}
+
 /** The flap a move names, checked free to move. */
 function resolveFlap(m: Model, atStep: number, ref: FlapRef, move: string): Flap {
   const all = flaps(m, atStep)
   const want = typeof ref === 'string' ? ref : Array.isArray(ref) ? [...ref].sort().join('+') : ref.id
-  const flap = all.find(f => f.id === want || [...f.faces].sort().join('+') === want)
+  const flap = all.find(f => f.id === want || [...f.faces].sort().join('+') === want) ?? (typeof ref === 'object' && !Array.isArray(ref) ? ref : undefined)
   if (!flap) throw new Error(`${move}: no flap ${want} at keyframe ${atStep} (the flaps there: ${all.map(f => f.id).join(', ') || 'none'})`)
   if (!flap.free.front && !flap.free.back) {
     const image = keyImage(m, atStep)
@@ -313,13 +418,21 @@ export function reverseFold(m: Model, atStep: number, flap: FlapRef, line: Image
   checkStep(m, atStep)
   const f = resolveFlap(m, atStep, flap, move)
   const key = m.keys[atStep]!
-  const loose = f.hinges.find(h => Math.abs(Math.abs(key[h] ?? 0) - Math.PI) > FLAT)
-  if (loose) throw new Error(`${move}: flap ${f.id} is not folded on its spine (hinge ${loose} is at ${((key[loose] ?? 0) * 180 / Math.PI).toFixed(2)} degrees)`)
   const tol = tolerance(m) * 10
-  const v = meetLines(line, f.line)
-  const t0 = along(f.line, f.ends[0]), t1 = along(f.line, f.ends[1])
-  if (!v || along(f.line, v) <= t0 + tol || along(f.line, v) >= t1 - tol) throw new Error(`${move}: the line does not cross flap ${f.id}'s spine between its ends`)
   const image = keyImage(m, atStep)
+  // The spine: the flap's hinges folded at a half turn. A flap may also hang on a hinge lying flat
+  // further along the line (a leg of the bird base hangs on its folded spine and on the petal's
+  // flat centre line); the line must cross the folded part, and only that part reverses and opens
+  const spine = f.hinges.filter(h => Math.abs(Math.abs(key[h] ?? 0) - Math.PI) <= FLAT)
+  const loose = f.hinges.find(h => !spine.includes(h))
+  if (!spine.length) throw new Error(`${move}: flap ${f.id} is not folded on its spine (hinge ${loose} is at ${((key[loose!] ?? 0) * 180 / Math.PI).toFixed(2)} degrees)`)
+  const spineAt = spine.flatMap(h => { const c = m.creases.find(c => c.id === h)!; return [along(f.line, apply(image[c.parent]!.map, c.a)), along(f.line, apply(image[c.parent]!.map, c.b))] })
+  const v = meetLines(line, f.line)
+  const t0 = Math.min(...spineAt), t1 = Math.max(...spineAt)
+  if (!v || along(f.line, v) <= t0 + tol || along(f.line, v) >= t1 - tol) {
+    if (loose && v && along(f.line, v) > along(f.line, f.ends[0]) + tol && along(f.line, v) < along(f.line, f.ends[1]) - tol) throw new Error(`${move}: flap ${f.id} is not folded on its spine where the line crosses it (hinge ${loose} is at ${((key[loose] ?? 0) * 180 / Math.PI).toFixed(2)} degrees)`)
+    throw new Error(`${move}: the line does not cross flap ${f.id}'s spine between its ends`)
+  }
   const n: Pt = [-line.dir[1], line.dir[0]]
   const sides: Pt[] = [[v[0] + n[0], v[1] + n[1]], [v[0] - n[0], v[1] - n[1]]]
   // The tip: the side whose part, the flap and what it is joined to there, is the smaller
@@ -335,7 +448,11 @@ export function reverseFold(m: Model, atStep: number, flap: FlapRef, line: Image
     }
     return a
   }
-  const tip = options.tip ?? (cutOff(sides[0]!) <= cutOff(sides[1]!) ? sides[0]! : sides[1]!)
+  // A flap hanging on a flat hinge too: the tip is the free end of its folded spine, away from the flat part
+  const flatAt = loose ? (() => { const c = m.creases.find(c => c.id === loose)!; const a = apply(image[c.parent]!.map, c.a), b = apply(image[c.parent]!.map, c.b); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as Pt })() : null
+  const tip = options.tip ?? (flatAt
+    ? (Math.sign(sideOf(line, sides[0]!)) !== Math.sign(sideOf(line, flatAt)) ? sides[0]! : sides[1]!)
+    : cutOff(sides[0]!) <= cutOff(sides[1]!) ? sides[0]! : sides[1]!)
   // The slant: at the flat vertex the spine-folded and the reversed branches of the degree-4 vertex
   // meet, and the reversed branch keeps the tip inside when the line leans toward the tip (an acute
   // angle with the spine on the tip's side), outside when it leans away
@@ -371,17 +488,81 @@ export function reverseFold(m: Model, atStep: number, flap: FlapRef, line: Image
   // The spine over the pushed part reverses: its two layers each turned a half turn, opposite ways, so their own placing cannot tell the sign
   const key2 = m2.keys[atStep]!
   const movingSet = new Set(r.moving)
-  for (const h of f.hinges) for (const p of r.split[h] ?? [h]) {
-    const c = m2.creases.find(c => c.id === p)!
-    if (movingSet.has(c.parent) && movingSet.has(c.child)) target[p] = -(key2[p] ?? 0)
+  // (all of the spine's line of the sheet over the tip: a head reversed on it before lies elsewhere in the image, and turns over with it)
+  const spineLines = spine.map(h => { const c = m.creases.find(c => c.id === h)!; return lineThrough(c.a, c.b) })
+  for (const c of m2.creases) {
+    if (!spineLines.some(l => collinear(l, c.a, tol) && collinear(l, c.b, tol))) continue
+    if (Math.abs(key2[c.id] ?? 0) > FLAT && movingSet.has(c.parent) && movingSet.has(c.child)) target[c.id] = -(key2[c.id] ?? 0)
   }
   const moves = changed(m2, atStep, target)
   // The waypoint: the flap opened flat on its spine, the new creases still flat; from there every crease it opened goes to its end
   const via: Record<CreaseId, number> = {}
-  for (const h of f.hinges) for (const p of r.split[h] ?? [h]) { via[p] = 0; moves[p] = target[p]! }
-  const driver = r.creases[f.faces.find(id => r.creases[id])!]!
-  const step: Step = { name: move, via: { moves: via }, moves, solve: solveAllBut(m2, moves, [driver]) }
-  return { step, model: withStep(m2, atStep, step, move), creases: Object.values(r.creases) }
+  for (const h of spine) for (const p of r.split[h] ?? [h]) { via[p] = 0; moves[p] = target[p]! }
+  // A spine made of an earlier reverse fold's tip (a head on a neck) opens on through that fold's
+  // vertex, where the spine runs straight on and its other two creases cannot stay folded with it
+  // flat: the earlier fold opens back to its own waypoint, every crease it moved as it was there
+  const made = new Set(Object.values(r.creases))
+  const forced = openOnSpine(m2, key2, Object.keys(via)).filter(id => !made.has(id) && Math.abs(key2[id] ?? 0) > FLAT)
+  for (let j = 1; j <= atStep; j++) {
+    const st = m2.steps[j - 1]!
+    if (!st.parts || !forced.some(id => id in st.moves)) continue
+    const there = modelPose(m2, j - 1 + st.parts.at).angles
+    for (const id of new Set([...Object.keys(st.moves), ...Object.keys(st.parts.first.step.moves)])) {
+      if (id in via) continue
+      via[id] = there[id] ?? 0
+      moves[id] = target[id]!
+    }
+  }
+  for (const id of forced) if (!(id in via)) { via[id] = 0; moves[id] = target[id]! }
+  // Two reverse vertices on one spine leave the flat waypoint together, each on its reverse branch:
+  // the creases off the spine lead (on the spine-folded branch they stay flat)
+  let lead: CreaseId[] | undefined
+  if (forced.length) {
+    const sheetLines = Object.keys(via).filter(id => spine.some(h => (r.split[h] ?? [h]).includes(id))).map(id => { const c = m2.creases.find(c => c.id === id)!; return lineThrough(c.a, c.b) })
+    const onSpine = (id: CreaseId) => { const c = m2.creases.find(c => c.id === id)!; return sheetLines.some(l => collinear(l, c.a, tol) && collinear(l, c.b, tol)) }
+    lead = Object.keys(moves).filter(id => !onSpine(id))
+  }
+  // Driven by one of its new creases: the first layer's, else the next whose path the paper plays
+  const madeIds = Object.values(r.creases)
+  const first = r.creases[f.faces.find(id => r.creases[id])!]!
+  const sets = [first, ...madeIds.filter(id => id !== first)].map(id => [id])
+  return played(m2, atStep, move, sets, drivers => ({ name: move, via: { moves: via }, moves, solve: solveAllBut(m2, moves, drivers), ...(lead ? { lead } : {}) }), madeIds)
+}
+
+/**
+ * The creases a spine opening flat opens with it: walking from `spine` along its line of the
+ * sheet, at every interior vertex of degree 4 where the spine runs straight on (a reverse fold's
+ * vertex), the continuation if folded and the vertex's two other creases; the walk stops at a
+ * vertex of more creases.
+ */
+function openOnSpine(m: Model, key: Record<CreaseId, number>, spine: CreaseId[]): CreaseId[] {
+  const tol = tolerance(m)
+  const same = (p: Pt, q: Pt) => Math.hypot(p[0] - q[0], p[1] - q[1]) < tol
+  const byId = new Map(m.creases.map(c => [c.id, c]))
+  const boundary = (p: Pt) => p[0] < tol || p[1] < tol || p[0] > m.sheet.width - tol || p[1] > m.sheet.height - tol
+  const out = new Set<CreaseId>(spine)
+  const queue = [...spine]
+  const seenV: Pt[] = []
+  while (queue.length) {
+    const c = byId.get(queue.shift()!)!
+    const dir = [c.b[0] - c.a[0], c.b[1] - c.a[1]] as Pt
+    for (const v of [c.a, c.b]) {
+      if (boundary(v) || seenV.some(w => same(v, w))) continue
+      seenV.push(v)
+      const at = m.creases.filter(d => same(d.a, v) || same(d.b, v))
+      if (at.length !== 4) continue
+      const straight = at.filter(d => d.id !== c.id && Math.abs(cross(dir, [d.b[0] - d.a[0], d.b[1] - d.a[1]])) <= tol * Math.hypot(dir[0], dir[1]))
+      if (straight.length !== 1) continue
+      const on = straight[0]!
+      for (const d of at) {
+        if (out.has(d.id)) continue
+        if (d.id === on.id && Math.abs(Math.abs(key[d.id] ?? 0) - Math.PI) > FLAT) continue
+        out.add(d.id)
+        if (d.id === on.id) queue.push(d.id)
+      }
+    }
+  }
+  return [...out].filter(id => !spine.includes(id))
 }
 
 /** The faces a fold on `line` from `seeds` acts on at keyframe k: the seeds' parts on `side` and every face joined to them there. */
@@ -556,7 +737,7 @@ export function petalFold(m: Model, atStep: number, flap: FlapRef, line?: ImageL
   const tol = tolerance(m) * 10
   const key = m.keys[atStep]!
   // The mirror flap: on the same hinge line, joined to this one there by a crease lying flat
-  const f2 = flaps(m, atStep).find(g => g.id !== f1.id && collinear(f1.line, g.line.point, tol) && Math.abs(cross(f1.line.dir, g.line.dir)) < 1e-9 &&
+  const f2 = flaps(m, atStep, { root: true }).find(g => g.id !== f1.id && collinear(f1.line, g.line.point, tol) && Math.abs(cross(f1.line.dir, g.line.dir)) < 1e-9 &&
     m.creases.some(c => Math.abs(key[c.id] ?? 0) < FLAT && ((f1.faces.includes(c.parent) && g.faces.includes(c.child)) || (f1.faces.includes(c.child) && g.faces.includes(c.parent)))))
   if (!f2) throw new Error(`${move}: flap ${f1.id} has no mirror flap joined to it on its hinge; a petal fold acts on two (the front of a preliminary base)`)
   const L1 = layersOf(m, atStep, f1, move), L2 = layersOf(m, atStep, f2, move)
@@ -583,12 +764,19 @@ export function petalFold(m: Model, atStep: number, flap: FlapRef, line?: ImageL
   }
   const tag = options.tag ?? `p${atStep}`
   // The cuts: each kite line through its flap's two layers, then the line through the top layers
-  const ra = throughFold(m, atStep, k1.K, 'V', { faces: f1.faces, side: k1.Z, tag: `${tag}a`, check: false })
-  const rb = throughFold(ra.model, atStep, k2.K, 'V', { faces: f2.faces, side: k2.Z, tag: `${tag}b`, check: false })
+  // A line creased before (the kite and top folds made and unfolded first, as a diagram does) is
+  // folded on as it is: its layers are already cut there
+  const cut = (mm: Model, l: ImageLine, faces: FaceId[], side: Pt, t: string) => {
+    const image = keyImage(mm, atStep)
+    if (faces.every(id => !image[id] || !chord(image[id]!.pts, l, tol))) return { model: mm, creases: {}, pieces: {}, moving: [], split: {}, line: l } as ReturnType<typeof throughFold>
+    return throughFold(mm, atStep, l, 'V', { faces, side, tag: t, check: false })
+  }
+  const ra = cut(m, k1.K, f1.faces, k1.Z, `${tag}a`)
+  const rb = cut(ra.model, k2.K, f2.faces, k2.Z, `${tag}b`)
   const o1 = lineage(through2pieces(ra.pieces, m.faces))
   const o2 = lineage(through2pieces(rb.pieces, ra.model.faces), o1)
   const topFaces = rb.model.faces.filter(x => [...L1.top, ...L2.top].includes(o2.get(x.id) ?? x.id)).map(x => x.id)
-  const rc = throughFold(rb.model, atStep, Lline, 'V', { faces: topFaces, side: P, tag: `${tag}c`, check: false })
+  const rc = cut(rb.model, Lline, topFaces, P, `${tag}c`)
   const o3 = lineage(through2pieces(rc.pieces, rb.model.faces), o2)
   const m3 = rc.model
   const im3 = keyImage(m3, atStep)
@@ -611,7 +799,10 @@ export function petalFold(m: Model, atStep: number, flap: FlapRef, line?: ImageL
     end[x.id] = mt
   }
   const moves = changed(m3, atStep, snapFlat(anglesOf(m3, end), move))
-  const driver = Object.values(rc.creases)[0]!
+  // The driver: a top layer's crease on the line the point lifts on, made here or before
+  const onL = (id: CreaseId) => { const c = m3.creases.find(c => c.id === id)!; return [c.a, c.b].every(q => collinear(Lline, apply(im3[c.parent]!.map, q), tol)) && (topFaces.includes(c.parent) || topFaces.includes(c.child)) }
+  const driver = Object.values(rc.creases)[0] ?? treeCreases(m3).map(c => c.id).find(id => id in moves && onL(id))
+  if (!driver) throw new Error(`${move}: no crease of the top layers lies on the line the point lifts on`)
   const step: Step = { name: move, moves, solve: solveAllBut(m3, moves, [driver]) }
   return { step, model: withStep(m3, atStep, step, move), creases: [...Object.values(ra.creases), ...Object.values(rb.creases), ...Object.values(rc.creases)] }
 }

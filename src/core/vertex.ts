@@ -67,6 +67,8 @@ export function kawasaki(fold: Fold, v: Pt): { sectors: number[], odd: number, e
 export function flatFoldable(fold: Fold): string[] {
   const problems: string[] = []
   for (const v of interiorVertices(fold)) {
+    // A vertex no folded crease reaches lies flat (a crease made and unfolded, a cut never folded)
+    if (!rays(fold, v).length) continue
     const m = maekawa(fold, v)
     if (!m.ok) problems.push(`vertex (${v[0]}, ${v[1]}): Maekawa fails, ${m.mountains} mountains and ${m.valleys} valleys`)
     const k = kawasaki(fold, v)
