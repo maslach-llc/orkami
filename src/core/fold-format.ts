@@ -504,6 +504,8 @@ export function modelToFOLD(m: Model): FOLD {
       faceOrders: stack.over.map(([a, b]): [number, number, number] => [faceIndex.get(a)!, faceIndex.get(b)!, stack.up[b] ?? 1]),
       'frame_orkami:moves': { ...step.moves },
       'frame_orkami:duration': step.duration,
+      ...(step.solve ? { 'frame_orkami:solve': [...step.solve] } : {}),
+      ...(step.relax ? { 'frame_orkami:relax': [...step.relax] } : {}),
       ...(step.schedule ? { 'frame_orkami:schedule': Object.fromEntries(Object.entries(step.schedule).map(([id, e]) => [id, { start: e.start, duration: e.duration }])) } : {}),
     }
     return frame
@@ -553,6 +555,10 @@ export function modelFromFOLD(json: FOLD, options: FromFOLDOptions = {}): Model 
     const step: Step = { name: typeof f.frame_title === 'string' ? f.frame_title : `step ${steps.length + 1}`, moves }
     const duration = raw['frame_orkami:duration']
     if (typeof duration === 'number') step.duration = duration
+    for (const key of ['solve', 'relax'] as const) {
+      const list = raw[`frame_orkami:${key}`]
+      if (isArray(list)) step[key] = list.map(String)
+    }
     const sched = raw['frame_orkami:schedule']
     if (sched && typeof sched === 'object') step.schedule = Object.fromEntries(Object.entries(sched as Record<string, { start: number; duration: number }>).map(([id, e]) => [id, { start: Number(e.start), duration: Number(e.duration) }]))
     steps.push(step)

@@ -2,7 +2,9 @@
 // from the hinge tree (the parent's transform composed with the rotation about the crease in
 // the parent's flat frame, D3), and, for a fold with an interior vertex, the closure solved so
 // the loop of faces closes (one scalar, bisection; D3). `t = 1` is the flat sheet: every angle 0,
-// every face the identity. `flatBack` is the 2D map the CSS driver paints a back with.
+// every face the identity. `flatBack` is the 2D map the CSS driver paints a back with. A named
+// fold's bases keep this bisection (D10); a model's steps with many interior vertices are closed by
+// the general solver in `solve.ts` (D20), which lands on the same angles on both bases.
 import { compose, direction, reflect, type Affine, type Pt } from './affine.ts'
 import { crease as creaseOf, cross, face as faceOf, sign, treeCreases, type Closure, type Crease, type CreaseId, type FaceId, type Fold } from './fold.ts'
 import { faceNormal } from './light.ts'

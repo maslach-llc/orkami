@@ -5,6 +5,27 @@ versions follow [semantic versioning](https://semver.org/) (before 1.0, a minor 
 
 ## [Unreleased]
 
+### Added
+
+- The general closure (D20): `src/core/solve.ts`, Newton on the loop constraint of every interior
+  vertex (the product of the rotations about its creases is the identity), with an exact Jacobian,
+  a warm start, a 64-iteration cap and a 1e-10 residual; `vertexLoops`, `loopResidual`,
+  `loopsResidual`, `touchedLoops`, `closeLoops`, `closeFold`, `SOLVER`. On the waterbomb and the
+  preliminary it lands on the bisection's angles, which those bases keep.
+- `Step.solve` and `Step.relax`: a model's step names the creases the solver finds (the rest
+  driven by its schedule) and the creases it may open and bring back (D21's relaxed set); both
+  round-trip through FOLD as `frame_orkami:solve` and `frame_orkami:relax`. A solved step carries
+  its `closure` (`StepClosure`: driven, unknowns, relaxed and the tabled path).
+
+### Changed
+
+- `model()` accepts any step the solver closes: a step whose interpolated angles would tear the
+  sheet is solved over its loops (several interior vertices at once: the petal fold, a Miura
+  sheet), and when it has no rigid path on its own creases, over relaxed sets widened up the hinge
+  chains toward the root. The "a tree or a D10 base" restriction is gone; a step nothing closes
+  throws "does not close at vertex (x, y)", naming the step. Steps the interpolation closes play
+  exactly as before.
+
 ## [0.2.0] - 2026-11-10
 
 ### Added

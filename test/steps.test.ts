@@ -176,7 +176,7 @@ test('model() refuses a step that names an unknown crease, an angle past pi, or 
   assert.throws(() => model(pattern, [{ name: 'x', moves: { nope: 1 } }]), /does not have/)
   assert.throws(() => model(pattern, [{ name: 'x', moves: { Om1: 4 } }]), /outside/)
   // A kite crease in the under layer alone, on the flat sheet, swings Tro and Tr2o away from Tr2i: the closing kite crease opens
-  assert.throws(() => model(pattern, [{ name: 'half a kite', moves: { BqC: 1 } }]), /tears the sheet/)
+  assert.throws(() => model(pattern, [{ name: 'half a kite', moves: { BqC: 1 } }]), /does not close at vertex .*no relaxed set/)
   // A closing crease told the wrong angle (a half kite, where the sign shows: at pi the two read the same)
   const steps = preliminaryKiteSteps()
   steps[1] = { ...steps[1]!, moves: { BqC: Math.PI / 2, CqC: Math.PI / 2 } }
