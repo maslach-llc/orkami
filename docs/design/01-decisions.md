@@ -167,6 +167,11 @@ so, and the playground shows why.
 center; the seed's `lift` from -90 degrees; shipping the moves (reverse, squash, petal, rabbit
 ear, sink) as named folds in the first release.
 
+**Lifted for models by doc 11 (2026-11-15).** The moves ship as steps of a model
+(`src/core/moves.ts`: `reverseFold`, `squashFold`, `petalFold`, `rabbitEar`, on a flap a model
+already holds folded), not as named folds a page block waits in: the table above is unchanged,
+and the sink stays out (study 01, 3.11).
+
 ## D8. No library does this; orkami is built, on FOLD, with Rabbit Ear as a reference only
 
 **Decision.** Build the engine. Take FOLD as the interchange format (D2), Origami Simulator as
@@ -588,7 +593,7 @@ nine-entry residual with every other crease held. Five things the draft left ope
 The budget: a 40-face step (a Miura sheet, 28 interior vertices, 63 unknowns) solves a frame in
 about 0.7 ms in Node on the dev box, printed by the test and not asserted.
 
-## D21 (mechanism confirmed by doc 10, 2026-11-15; doc 11 confirms it on the reverse fold). A step that is not rigid plays a rigid path through a relaxed crease set
+## D21 (mechanism confirmed by doc 10, 2026-11-15; confirmed on the reverse fold by doc 11, 2026-11-15, with a waypoint). A step that is not rigid plays a rigid path through a relaxed crease set
 
 **Decision.** When the closure has no rigid path from a step's start to its end with only the
 step's creases free, the step is played over a relaxed set: the step's creases plus the creases of
@@ -627,7 +632,40 @@ interpolation does. Not settled here, and left to doc 11: whether the widening f
 fold's path on a held flap (the spine opening through the flat vertex) and how it reads; doc 11
 confirms that or replaces the widening rule.
 
-## D22 (draft, doc 11 confirms). A crease made through layers is the fold line mapped back through each layer
+**Confirmed on the reverse fold 2026-11-15 (doc 11), with what building it settled.** The path is
+the one this record names, the flap's spine opening through the move's flat vertex and the reverse
+branch folding from there, but the widening does not find it: the two branches of the degree-4
+vertex meet only at flat, and a solver carried toward the step's targets from the folded start
+stays on the spine-folded branch whatever it may relax (tested: the bare reverse step is refused
+with "no relaxed set ... gives it a rigid path"). So the step names the state it passes:
+`Step.via`, a waypoint (the creases it names at their angles there, half way through the step by
+default), the step played as two parts, start to waypoint and waypoint to end, each as a step of its
+own. A reverse fold's waypoint is its flat vertex (the flap's spine open, the new creases still
+flat); the move writes it, so an author names only the flap and the line. Three things the draft
+did not know:
+
+- *The slant decides inside or outside.* From the flat vertex the reversed branch is rigid only for
+  one pairing: an inside reverse fold when the line meets the spine at an acute angle on the tip's
+  side (as the crane's neck and head do), an outside one when that angle is obtuse; the other
+  pairing is a flat-folded state the rigid sheet cannot reach from flat, and `reverseFold` refuses
+  it by name before solving. Square (90 degrees) is no reverse fold at all: the vertex is two
+  straight creases and the spine stays flat.
+- *The tip's layers keep their sides.* The reverse fold's tip has the same relative placement at
+  the step's start and end (folded a half turn one way, then the other), so the layer order's
+  "moved together" now also compares a quarter, a half and three quarters of the step: the tip's
+  halves end against their own halves, inside them, as on paper.
+- *A squash passes a waypoint too.* Its flap stands up on its hinge first (a quarter turn), then
+  the top layer opens across the hinge like a page while the spine presses flat; from the flap
+  lying folded the solver otherwise takes the branch where the flap's corner folds as a packet.
+  The squash was checked here (study 01, 3.11 left it to doc 11): rigid, with two degrees of
+  freedom once the flap stands (its top layer's hinge is a free closing crease) and one by
+  symmetry, which the move takes by driving the two layers' new creases together.
+
+Where a relaxed set is still the answer (a reverse fold whose flap cannot open without moving
+paper the step must not touch, as the crane's neck may), the widening stays as doc 10 built it,
+now inside each part of a step with a waypoint.
+
+## D22 (confirmed by doc 11, 2026-11-15). A crease made through layers is the fold line mapped back through each layer
 
 **Decision.** `throughFold` takes a step's fold line in the folded image (the flat-folded state the
 step starts from), the layers it acts on and the side that moves. For each selected face whose image
@@ -651,6 +689,43 @@ are not its tree neighbours, so the tree's stacking rule (D12) does not hold the
 **Rules out.** Hand-typed sheet segments for a fold made through layers; an implicit "every layer"
 when the step names a flap; a selection that tears the sheet; the hinge tree's stacking for a
 model.
+
+**Confirmed 2026-11-15 (doc 11), with what building it settled.** `src/core/through.ts`:
+`throughFold(model, atStep, line, assignment, options)` reads keyframe `atStep`'s flat image
+(`keyImage`: each face's isometry, facing and layer; a keyframe that is not flat is refused), maps
+the line back through every layer it crosses as a chord, and returns the model extended with one
+crease per layer, all coincident in the image (tested on the preliminary base's four layers: four
+segments, at least two directions on the sheet). The draft's rules hold as written: the assignment
+is the fold as the visitor sees it, each layer's through its own facing; a selection missing a face
+joined beyond the line refuses ("the fold would tear the sheet"); the layer order after the step is
+read from its flat-folded end (D19's keyframe stacks), never from the tree. Four things the draft
+left open:
+
+- *One pattern, so the model is rebuilt.* D19's model is one crease pattern, so a fold through
+  layers makes a new pattern (`splitPattern`: each cut face split into convex pieces, every crease a
+  piece's corner falls on cut there, the cut points put into the neighbouring faces so the mesh
+  stays conforming) and carries the steps onto it (`carrySteps`: a crease a step names names all its
+  pieces); the new creases are flat in every earlier step, which plays exactly as before (tested:
+  every piece's matrix equals its face's at every sampled s). A move's step is then added to the
+  extended model. The faces never change identity within a model; between the model before a move
+  and the model after it, a cut face keeps its id for the piece that stays.
+- *The tree over the pieces.* Rebuilt by Prim from the root, cheapest first: the old tree's creases
+  (so a face hangs where it hung), the new creases, the old tree's other pieces, the old closing
+  creases; a crease left out is a closing crease with a closure of its own and no solved crease (its
+  loop closes by the steps' own targets, as D19's kite vertices do). D10's closure keeps its
+  bisection; its choice between the closed and the flat end now counts only the creases at its
+  vertex that are off flat, so a squash's new creases there, flat while the base collapses, do not
+  tip it to flat.
+- *A move is not always one line.* A move's creases are several lines (a petal fold's kite lines
+  and its top line, each through different layers) or segments meeting inside a face (a rabbit
+  ear's bisectors at the incenter), and its motion is not one flat fold, so the moves cut with the
+  tear check off and let `model()` check the motion they write; `splitPattern` cuts a face along
+  segments that meet inside it.
+- *The end angles from where the paper ends.* A move works out where every part ends in the flat
+  image (a half turn about its crease, toward the visitor or away) and reads each crease's end angle
+  from those places, the sign from the part turned just short of flat; the one crease whose sign
+  that cannot tell, a reverse fold's spine over its tip (its two layers turned a half turn opposite
+  ways), is reversed by rule.
 
 ## D23 (draft, doc 12 confirms). A model is written as a script of moves on landmarks
 

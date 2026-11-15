@@ -509,6 +509,14 @@ D21 says what the engine does with it. The squash is not checked yet (doc 11). "
 motion" above holds for the rabbit ear and the petal; for the reverse folds it is a motion through
 a relaxed set of creases (D21).
 
+*Checked 2026-11-15* (doc 11, `src/core/moves.ts`, `test/moves.test.ts`): every move here is built
+as a step of a model and ends flat-folded, rigid and joined at every sampled frame. The squash is
+rigid: on a preliminary base's flap it stands up on its hinge, then its top layer opens across the
+hinge like a page while the spine presses flat onto the hinge line, the layers' new creases (the
+bisectors of the angle between hinge and spine) turning together. A reverse fold passes its flat
+vertex (D21), and the rigid branch from there decides inside or outside by the line's slant: inside
+when the line meets the spine at an acute angle on the tip's side, outside when it is obtuse.
+
 ## 4. How a fold moves in time
 
 **Two ways to fold.** Origami Simulator "attempts to fold every crease simultaneously" by

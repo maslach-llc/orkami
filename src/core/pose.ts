@@ -99,11 +99,12 @@ function gap(fold: Fold, cl: Closure, angles: Record<CreaseId, number>, tree: Hi
   return (viaChild[0] - viaParent[0]) * cl.across[0] + (viaChild[1] - viaParent[1]) * cl.across[1]
 }
 
-/** How far folded the creases a closure drives are, 0 flat to 1 closed: the mean over the tree creases at its vertex that are folded closed and not solved. */
+/** How far folded the creases a closure drives are, 0 flat to 1 closed: the mean over the tree creases at its vertex that close folded, are not solved and are off flat. */
 function drivenFraction(fold: Fold, cl: Closure, angles: Record<CreaseId, number>): number {
   const tol = 1e-9 * Math.max(fold.sheet.width, fold.sheet.height, 1)
   const at = (p: Pt) => Math.hypot(p[0] - cl.vertex[0], p[1] - cl.vertex[1]) < tol
-  const driven = treeCreases(fold).filter(c => c.closed > 0 && !cl.solved.includes(c.id) && (at(c.a) || at(c.b)))
+  // Creases lying flat are not driving: a model's later creases at the vertex (a squash's) stay flat while its base folds
+  const driven = treeCreases(fold).filter(c => c.closed > 0 && !cl.solved.includes(c.id) && (at(c.a) || at(c.b)) && Math.abs(angles[c.id] ?? 0) > 1e-12)
   if (!driven.length) return 0
   return driven.reduce((s, c) => s + Math.abs(angles[c.id] ?? 0) / c.closed, 0) / driven.length
 }
