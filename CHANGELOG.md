@@ -16,6 +16,17 @@ versions follow [semantic versioning](https://semver.org/) (before 1.0, a minor 
   driven by its schedule) and the creases it may open and bring back (D21's relaxed set); both
   round-trip through FOLD as `frame_orkami:solve` and `frame_orkami:relax`. A solved step carries
   its `closure` (`StepClosure`: driven, unknowns, relaxed and the tabled path).
+- Folding through layers (D22): `src/core/through.ts`, `throughFold` (a line in a keyframe's flat
+  image, one crease per layer it crosses, the model rebuilt with its earlier steps unchanged),
+  `keyImage`, `splitPattern`, `carrySteps`, `beyond`, `chord`, `lineThrough`, `sideOf`.
+- The moves (doc 11): `src/core/moves.ts`, `reverseFold` (inside and outside), `squashFold`,
+  `petalFold`, `rabbitEar` and the plain `flatFold`, each writing one step on a flap a model holds
+  folded and refusing, by name, a flap that is pinned, a line that misses it or a slant the paper
+  cannot make; `flaps(model, k)` lists a keyframe's flaps and the side each is free on.
+- `Step.via`, a waypoint the step passes (D21 as doc 11 confirms it): the reverse fold its flat
+  vertex, the squash its flap standing up; round-trips through FOLD as `frame_orkami:via`.
+  `stepsOf(model)` gives a model's steps back as `model()` takes them.
+- The playground's Moves page: pick a base, a flap and a move, then scrub it.
 
 ### Changed
 
@@ -25,6 +36,11 @@ versions follow [semantic versioning](https://semver.org/) (before 1.0, a minor 
   chains toward the root. The "a tree or a D10 base" restriction is gone; a step nothing closes
   throws "does not close at vertex (x, y)", naming the step. Steps the interpolation closes play
   exactly as before.
+- A model's layer order counts a pair as moved together only when its relative placement holds
+  along the step, not just at its two ends, and reads a landing side further back when the paper
+  is still too close to tell at 2 percent before the end. A frame Newton does not close in 64
+  iterations is tried again with a cap sixteen times higher. D10's bisection counts only the
+  driven creases off flat when it picks the closed or the flat end.
 
 ## [0.2.0] - 2026-11-10
 

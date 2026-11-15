@@ -506,6 +506,7 @@ export function modelToFOLD(m: Model): FOLD {
       'frame_orkami:duration': step.duration,
       ...(step.solve ? { 'frame_orkami:solve': [...step.solve] } : {}),
       ...(step.relax ? { 'frame_orkami:relax': [...step.relax] } : {}),
+      ...(step.via ? { 'frame_orkami:via': { moves: { ...step.via.moves }, ...(step.via.at !== undefined ? { at: step.via.at } : {}), ...(step.via.solve ? { solve: [...step.via.solve] } : {}), ...(step.via.relax ? { relax: [...step.via.relax] } : {}) } } : {}),
       ...(step.schedule ? { 'frame_orkami:schedule': Object.fromEntries(Object.entries(step.schedule).map(([id, e]) => [id, { start: e.start, duration: e.duration }])) } : {}),
     }
     return frame
@@ -558,6 +559,15 @@ export function modelFromFOLD(json: FOLD, options: FromFOLDOptions = {}): Model 
     for (const key of ['solve', 'relax'] as const) {
       const list = raw[`frame_orkami:${key}`]
       if (isArray(list)) step[key] = list.map(String)
+    }
+    const via = raw['frame_orkami:via']
+    if (via && typeof via === 'object' && !isArray(via)) {
+      const v = via as Record<string, unknown>
+      if (!v.moves || typeof v.moves !== 'object') throw new Error(`FOLD frame ${i}: frame_orkami:via has no moves`)
+      step.via = { moves: Object.fromEntries(Object.entries(v.moves as Record<string, unknown>).map(([id, a]) => [id, Number(a)])) }
+      if (typeof v.at === 'number') step.via.at = v.at
+      if (isArray(v.solve)) step.via.solve = v.solve.map(String)
+      if (isArray(v.relax)) step.via.relax = v.relax.map(String)
     }
     const sched = raw['frame_orkami:schedule']
     if (sched && typeof sched === 'object') step.schedule = Object.fromEntries(Object.entries(sched as Record<string, { start: number; duration: number }>).map(([id, e]) => [id, { start: Number(e.start), duration: Number(e.duration) }]))

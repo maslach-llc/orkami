@@ -45,6 +45,23 @@ export interface Step {
   solve?: CreaseId[]
   /** Tree creases the step may open on its way and must bring back to their start angle by its end (D21's relaxed set), when its own creases have no rigid path. Widened toward the root by `model()` when needed. */
   relax?: CreaseId[]
+  /** A rest state the step passes through on its way (D21 as doc 11 confirms it): the paper goes from the step's start to the waypoint over the first `at` of the step, then from the waypoint to the step's end. A reverse fold passes its flat vertex this way (the flap's spine opens flat, then the reverse branch folds), a squash its flap standing up. `solve` and `relax` above are the second part's; the waypoint's own are here. A step with a waypoint takes no schedule. */
+  via?: Waypoint
+}
+
+/** A step's waypoint: the creases it names at their angles there (every other crease holds), where in the step it falls, and the first part's solved and relaxed creases (as `Step`'s). */
+export interface Waypoint {
+  moves: Record<CreaseId, number>
+  /** The fraction of the step at the waypoint, in (0, 1); half way by default. */
+  at?: number
+  solve?: CreaseId[]
+  relax?: CreaseId[]
+}
+
+/** One part of a step with a waypoint, as the model plays it: the part as a step of its own (its closure when the general solver plays it) and every crease's angle where it starts. */
+export interface StepPart {
+  step: Step & { closure?: StepClosure }
+  from: Record<CreaseId, number>
 }
 
 /** How the general solver plays a step (D20, D21): the driven creases, the unknowns Newton solves (dependent, relaxed and closing creases), the relaxed ones, and the unknowns' angles at `TABLE + 1` evenly spaced progresses, the warm start of every frame. */
@@ -55,8 +72,8 @@ export interface StepClosure {
   table: number[][]
 }
 
-/** A step as a model holds it: its duration resolved, and its closure when the general solver plays it. */
-export type ModelStep = Step & { duration: number; closure?: StepClosure }
+/** A step as a model holds it: its duration resolved, its closure when the general solver plays it, and, with a waypoint, its two parts (the waypoint's `at` resolved). */
+export type ModelStep = Step & { duration: number; closure?: StepClosure; parts?: { at: number; first: StepPart; second: StepPart } }
 
 /** A keyframe's layer order: the stack the drivers lift flaps by (D12), and the overlapping pairs it was read from, the first face over the second (what FOLD's `faceOrders` records). */
 export interface ModelStack extends StackOrder {
@@ -86,7 +103,15 @@ function drivenClosures(fold: Fold, step: Step) {
 }
 
 /** The tree creases' angles at a progress through a step that starts from `from`, closures solved: by the general solver when the step has a closure (D20), else D10's bisection for a base it drives. */
-function stepAngles(fold: Fold, step: Step & { closure?: StepClosure }, from: Record<CreaseId, number>, x: number, tree: HingeTree): Record<CreaseId, number> {
+function stepAngles(fold: Fold, step: Step & { closure?: StepClosure; parts?: ModelStep['parts'] }, from: Record<CreaseId, number>, x: number, tree: HingeTree): Record<CreaseId, number> {
+  const parts = step.parts
+  if (parts) {
+    // A step through a waypoint: the part x falls in, at its own progress
+    const v = Math.min(1, Math.max(0, x))
+    return v < parts.at || (v === parts.at && parts.at > 0)
+      ? stepAngles(fold, parts.first.step, parts.first.from, v / parts.at, tree)
+      : stepAngles(fold, parts.second.step, parts.second.from, (v - parts.at) / (1 - parts.at), tree)
+  }
   const angles = drivenAngles(fold, step, from, x)
   const cl = step.closure
   if (!cl) {
@@ -99,9 +124,18 @@ function stepAngles(fold: Fold, step: Step & { closure?: StepClosure }, from: Re
   const lo = cl.table[k]!, hi = cl.table[k + 1]!
   cl.unknowns.forEach((id, i) => { angles[id] = f === 0 ? lo[i]! : f === 1 ? hi[i]! : lo[i]! + (hi[i]! - lo[i]!) * f })
   if (f === 0 || f === 1) return angles
-  const r = closeLoops(stepLoops(fold, cl), angles, cl.unknowns)
+  const r = closeHard(stepLoops(fold, cl), angles, cl.unknowns)
   if (!r.ok) throw new Error(`step ${step.name} does not close at vertex ${at(r.vertex)} at ${x} of the step (residual ${r.residual.toExponential(2)} after ${r.iterations} iterations)`)
   return angles
+}
+
+/** Newton's cap is raised for a frame it does not close in the usual count: near a flat end the Jacobian loses rank and Newton slows to a crawl, the last frames before a squash lies flat need a few hundred iterations. The angles it starts from are kept for the second try. */
+function closeHard(loops: VertexLoop[], angles: Record<CreaseId, number>, unknowns: CreaseId[]) {
+  const start = unknowns.map(id => angles[id])
+  const r = closeLoops(loops, angles, unknowns)
+  if (r.ok) return r
+  unknowns.forEach((id, i) => { angles[id] = start[i]! })
+  return closeLoops(loops, angles, unknowns, { iterations: SOLVER.iterations * 16 })
 }
 
 /** The table's resolution: the unknowns are solved at this many even steps of progress when a model is built. */
@@ -137,8 +171,7 @@ function stepLoops(fold: Fold, cl: StepClosure): VertexLoop[] {
  * warm-started from the last and carried toward the step's targets. Throws, naming the step and
  * the vertex, when a frame does not close or the path does not reach the step's end.
  */
-function planStep(fold: Fold, step: Step, index: number, from: Record<CreaseId, number>, relaxed: CreaseId[]): StepClosure {
-  const label = `step ${index + 1} (${step.name})`
+function planStep(fold: Fold, step: Step, label: string, from: Record<CreaseId, number>, relaxed: CreaseId[]): StepClosure {
   const loops = vertexLoops(fold)
   const closing = new Set(fold.creases.filter(c => c.closing).map(c => c.id))
   const tree = new Set(treeCreases(fold).map(c => c.id))
@@ -198,7 +231,7 @@ function planStep(fold: Fold, step: Step, index: number, from: Record<CreaseId, 
     const angles = drivenAngles(fold, step, from, x1)
     const h0 = hint(x0), h1 = hint(x1)
     ids.forEach((id, i) => { angles[id] = Math.min(Math.PI, Math.max(-Math.PI, before[i]! + h1[i]! - h0[i]!)) })
-    const r = closeLoops(constrained, angles, ids)
+    const r = closeHard(constrained, angles, ids)
     if (!r.ok) throw new Error(`${label} does not close at vertex ${at(r.vertex)} at ${+x1.toFixed(6)} of the step (residual ${r.residual.toExponential(2)} after ${r.iterations} iterations)`)
     return { angles, row: ids.map(id => angles[id]!) }
   }
@@ -279,33 +312,38 @@ export function model(pattern: Fold, steps: Step[]): Model {
   const tree = hingeTree(pattern)
   const tol = tolerance(pattern) * 1e3
   const byId = new Map(pattern.creases.map(c => [c.id, c]))
-  const resolved: Model['steps'] = steps.map((s, i) => {
+  const check = (s: Step, i: number, part = '') => {
+    const label = `step ${i + 1} (${s.name})${part}`
     for (const [id, a] of Object.entries(s.moves)) {
-      if (!byId.has(id)) throw new Error(`step ${i + 1} (${s.name}) moves crease ${id}, which the pattern does not have`)
-      if (!Number.isFinite(a) || Math.abs(a) > Math.PI + 1e-9) throw new Error(`step ${i + 1} (${s.name}) moves crease ${id} to ${a}, outside [-pi, pi]`)
+      if (!byId.has(id)) throw new Error(`${label} moves crease ${id}, which the pattern does not have`)
+      if (!Number.isFinite(a) || Math.abs(a) > Math.PI + 1e-9) throw new Error(`${label} moves crease ${id} to ${a}, outside [-pi, pi]`)
     }
-    for (const id of Object.keys(s.schedule ?? {})) if (!(id in s.moves)) throw new Error(`step ${i + 1} (${s.name}) schedules crease ${id}, which it does not move`)
+    for (const id of Object.keys(s.schedule ?? {})) if (!(id in s.moves)) throw new Error(`${label} schedules crease ${id}, which it does not move`)
     for (const [key, list] of [['solves', s.solve], ['relaxes', s.relax]] as const) {
       for (const id of list ?? []) {
         const c = byId.get(id)
-        if (!c) throw new Error(`step ${i + 1} (${s.name}) ${key} crease ${id}, which the pattern does not have`)
-        if (c.closing) throw new Error(`step ${i + 1} (${s.name}) ${key} crease ${id}, a closing crease: the solver closes those itself`)
-        if (s.schedule?.[id]) throw new Error(`step ${i + 1} (${s.name}) schedules crease ${id}, which the solver ${key === 'solves' ? 'solves' : 'relaxes'}: only a driven crease has a schedule`)
+        if (!c) throw new Error(`${label} ${key} crease ${id}, which the pattern does not have`)
+        if (c.closing) throw new Error(`${label} ${key} crease ${id}, a closing crease: the solver closes those itself`)
+        if (s.schedule?.[id]) throw new Error(`${label} schedules crease ${id}, which the solver ${key === 'solves' ? 'solves' : 'relaxes'}: only a driven crease has a schedule`)
       }
     }
-    for (const id of s.relax ?? []) if (id in s.moves || s.solve?.includes(id)) throw new Error(`step ${i + 1} (${s.name}) relaxes crease ${id}, which it also moves: a relaxed crease ends where it started`)
-    const moved = treeCreases(pattern).filter(c => c.id in s.moves)
+    for (const id of s.relax ?? []) if (id in s.moves || s.solve?.includes(id)) throw new Error(`${label} relaxes crease ${id}, which it also moves: a relaxed crease ends where it started`)
+  }
+  const resolved: Model['steps'] = steps.map((s, i) => {
+    check(s, i)
+    if (s.via) {
+      if (s.schedule) throw new Error(`step ${i + 1} (${s.name}) passes a waypoint and has a schedule: a step through a waypoint plays each part whole`)
+      const at = s.via.at ?? 0.5
+      if (!(at > 0 && at < 1)) throw new Error(`step ${i + 1} (${s.name}) puts its waypoint at ${at}, outside (0, 1)`)
+      check({ name: s.name, moves: s.via.moves, solve: s.via.solve, relax: s.via.relax }, i, ', to its waypoint')
+    }
+    const moved = treeCreases(pattern).filter(c => c.id in s.moves || (s.via && c.id in s.via.moves))
     const far = moved.reduce((m, c) => Math.max(m, reach(pattern, c.id, tree)), 0)
     return { ...s, duration: s.duration ?? creaseDuration(far) }
   })
 
-  const keys: Record<CreaseId, number>[] = []
-  const flat: Record<CreaseId, number> = {}
-  for (const c of pattern.creases) flat[c.id] = 0
-  keys.push(flat)
-  resolved.forEach((s, i) => {
-    const from = keys[i]!
-    const label = `step ${i + 1} (${s.name})`
+  /** Play one step (or one part of a step with a waypoint) from `from`: as it is when its interpolated path closes, else by the general solver (D20) over D21's relaxed sets; returns the keyframe it ends at. */
+  const play = (s: Step & { closure?: StepClosure }, from: Record<CreaseId, number>, label: string): Record<CreaseId, number> => {
     // The interpolated path closes (a tree, a loop the targets close) or a D10 base is driven: play it as it is
     const sampled = (): { torn?: { crease: CreaseId | null; gap: number; x: number }; end?: Pose } => {
       let end: Pose | undefined
@@ -328,7 +366,7 @@ export function model(pattern: Fold, steps: Step[]): Model {
       let first: Error | null = null
       for (const relaxed of attempts) {
         try {
-          s.closure = planStep(pattern, s, i, from, relaxed)
+          s.closure = planStep(pattern, s, label, from, relaxed)
         } catch (e) {
           first ??= e as Error
           continue
@@ -345,17 +383,38 @@ export function model(pattern: Fold, steps: Step[]): Model {
     for (const c of pattern.creases) {
       const measured = end!.angles[c.id] ?? 0
       const target = s.moves[c.id]
-      if (target !== undefined && Math.abs(wrap(measured - target)) > ANGLE_TOL) throw new Error(`step ${i + 1} (${s.name}) sends crease ${c.id} to ${target}, but the paper puts it at ${measured}`)
+      if (target !== undefined && Math.abs(wrap(measured - target)) > ANGLE_TOL) throw new Error(`${label} sends crease ${c.id} to ${target}, but the paper puts it at ${measured}`)
       // A crease folded flat reads as +-pi either way: keep the sign the steps gave it
       const named = target ?? (c.closing ? from[c.id] : undefined)
       key[c.id] = named !== undefined && Math.abs(wrap(measured - named)) <= ANGLE_TOL ? named : measured
     }
-    keys.push(key)
+    return key
+  }
+
+  const keys: Record<CreaseId, number>[] = []
+  const flat: Record<CreaseId, number> = {}
+  for (const c of pattern.creases) flat[c.id] = 0
+  keys.push(flat)
+  resolved.forEach((s, i) => {
+    const from = keys[i]!
+    const label = `step ${i + 1} (${s.name})`
+    if (!s.via) { keys.push(play(s, from, label)); return }
+    // Through the waypoint: two parts, each played as a step of its own
+    const first: StepPart = { step: { name: s.name, moves: s.via.moves, ...(s.via.solve ? { solve: s.via.solve } : {}), ...(s.via.relax ? { relax: s.via.relax } : {}) }, from }
+    const mid = play(first.step, from, `${label}, to its waypoint`)
+    const second: StepPart = { step: { name: s.name, moves: s.moves, ...(s.solve ? { solve: s.solve } : {}), ...(s.relax ? { relax: s.relax } : {}) }, from: mid }
+    keys.push(play(second.step, mid, `${label}, from its waypoint`))
+    s.parts = { at: s.via.at ?? 0.5, first, second }
   })
 
   const m: Model = { ...pattern, steps: resolved, keys, stacks: [] }
   for (let k = 0; k < keys.length; k++) m.stacks.push(keyStack(m, k, tree))
   return m
+}
+
+/** A model's steps as `model()` takes them: what each step says, without what building it resolved (its closure, its parts); durations kept. */
+export function stepsOf(m: Model): Step[] {
+  return m.steps.map(({ closure: _c, parts: _p, ...s }) => s)
 }
 
 /** Which step `s` is in and how far through it: the step index (0-based) and the progress, 0..1. At a keyframe k > 0 it is the end of step k. */
@@ -478,6 +537,8 @@ const sameMat = (a: Mat4, b: Mat4, tol: number) => a.every((v, i) => Math.abs(v 
 
 /** How far before a keyframe the landing side is read: early enough that a face in the air is clear of the paper it lands on, late enough that nothing else has moved past. */
 const BEFORE = 0.02
+/** Where the landing side is read when the paper is still too close to tell at BEFORE, nearest first. */
+const EARLIER = [BEFORE, 0.05, 0.1, 0.2, 0.35]
 
 /**
  * The layer order at keyframe k. Each pair of faces that overlap in the folded image at k is
@@ -509,6 +570,12 @@ function keyStack(m: Model, k: number, tree: HingeTree): ModelStack {
   const above = new Map<FaceId, Set<FaceId>>(ids.map(id => [id, new Set()]))
   const over: [FaceId, FaceId][] = []
   const scale = Math.max(m.sheet.width, m.sheet.height, 1)
+  // A pair moved together when its relative placement is the same at the step's start, along it and at its end: a pair folded at a half turn either way has one placement at both ends, and only the way there tells whether it kept its order (a reverse fold's tip reverses through flat)
+  const along = [0.25, 0.5, 0.75].map(x => modelPose(m, k - 1 + x, tree))
+  const together = (a: FaceId, b: FaceId) => {
+    const rel = relative(start.faces[a]!.matrix, start.faces[b]!.matrix)
+    return [end, ...along].every(p => sameMat(rel, relative(p.faces[a]!.matrix, p.faces[b]!.matrix), 1e-7 * scale))
+  }
   for (let i = 0; i < ids.length; i++) {
     for (let j = i + 1; j < ids.length; j++) {
       const a = ids[i]!, b = ids[j]!
@@ -524,13 +591,18 @@ function keyStack(m: Model, k: number, tree: HingeTree): ModelStack {
       let aOver: boolean
       const dz = z(end, a, sa) - z(end, b, sb)
       if (Math.abs(dz) > tol * 10) aOver = dz > 0
-      else if (sameMat(relative(start.faces[a]!.matrix, start.faces[b]!.matrix), relative(end.faces[a]!.matrix, end.faces[b]!.matrix), 1e-7 * scale)) {
+      else if (together(a, b)) {
         const before = (prev.layer[a] ?? 0) - (prev.layer[b] ?? 0)
         if (before === 0) throw new Error(`faces ${a} and ${b} overlap at keyframe ${k} and lay level at keyframe ${k - 1}: the layer order is undefined`)
         const turned = (prev.up[a] ?? 1) !== up[a]
         aOver = (before > 0) !== turned
       } else {
-        const dn = z(near, a, sa) - z(near, b, sb)
+        // Read a little before the landing; a path that ends flat very slowly (a petal's kite creases near the end) is read further back
+        let dn = 0
+        for (let i = 0; i < EARLIER.length && Math.abs(dn) < tol; i++) {
+          const p = i === 0 ? near : modelPose(m, k - EARLIER[i]!, tree)
+          dn = z(p, a, sa) - z(p, b, sb)
+        }
         if (Math.abs(dn) < tol) throw new Error(`faces ${a} and ${b} land on each other at keyframe ${k} from no side: the layer order is undefined`)
         aOver = dn > 0
       }
