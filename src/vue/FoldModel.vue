@@ -5,7 +5,8 @@
 // unset it stays where `at` put it until `play()` is called. `size` is the square's side in px;
 // `pace` stretches every step (the playground's slow toggle passes 4). Emits `step` with s on
 // every arrival and `done` when the model is finished (s at its last step). `model` is a named
-// model, a `Model`, or a factory from the side; it, `size` and `style` rebuild the paper.
+// model (`<FoldModel model="swan">`: any model of the library, doc 14, compiled when first asked
+// for), a `Model`, or a factory from the side; it, `size` and `style` rebuild the paper.
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { Model } from '../core/model.ts'
 import { models, type NamedModel } from '../core/models/index.ts'

@@ -48,7 +48,7 @@ is flat and the fold is applied at hydration. A bound element must not clip (ork
 
 ## FoldModel.vue: a model folded in steps (D19)
 
-- `<FoldModel model="preliminaryKite" :step="k" />`: a `size` x `size` square of paper drawn by the CSS driver's `mountModel`, playing to `step` (an s: 0 the flat sheet, k the end of step k) whenever it changes, from wherever the paper is, at the steps' own pace: forward folds, backward unfolds.
+- `<FoldModel model="swan" :step="k" />`: `model` is a model of the library by name (`LIBRARY_NAMES`, or `preliminaryKite`), a `Model`, or a factory from the side; a `size` x `size` square of paper drawn by the CSS driver's `mountModel`, playing to `step` (an s: 0 the flat sheet, k the end of step k) whenever it changes, from wherever the paper is, at the steps' own pace: forward folds, backward unfolds.
 - Props: `model` (a `NamedModel`, a `Model`, or a factory from the side; `'preliminaryKite'`), `step` (unset: stays where `at` put it until `play()`), `at` (the s to mount at, 0), `size` (px, 240), `style` (`StyleOverrides`), `pace` (a multiplier on every step's duration, 1; the playground's slow toggle passes 4), `tag` (`'div'`). `model`, `size`, `style` and `pace` rebuild the paper at the current s.
 - Emits `step` with s on every arrival, `done` when it arrives at the finished model.
 - Exposes `handle` (the `ModelHandle`), `s`, `playing`, `play(to?)` (to the end by default; resolves on arrival) and `set(s)` (no motion).

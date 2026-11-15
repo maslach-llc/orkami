@@ -88,6 +88,34 @@ export type ScriptStep = StepCommon & (
   | { collapse: BaseName }
 )
 
+/** What a model of the library is (doc 14): `animal`, `flower`, `object`, or `base` (a base shown on its own). */
+export type ModelKind = 'animal' | 'flower' | 'object' | 'base'
+export const MODEL_KINDS: readonly ModelKind[] = ['animal', 'flower', 'object', 'base']
+/** The shape a model is folded from before its own moves: a named base, the triangle (one diagonal fold), or the plain square. */
+export type ModelBase = BaseName | 'triangle' | 'square'
+export const MODEL_BASES: readonly ModelBase[] = ['square', 'triangle', ...BASES]
+export type Difficulty = 'easy' | 'intermediate' | 'complex'
+export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'intermediate', 'complex']
+
+/**
+ * A script's entry in the library catalogue (doc 14; `docs/library.md`). `moves`, `steps` and
+ * `difficulty` restate what the steps say (the library checks they agree); `traditional` is the
+ * rights rule of `docs/study/05-model-sources.md`: a model is traditional (anonymous), or it
+ * carries the designer's written `permission`. `references` are the sources the step order was
+ * checked against, by URL: facts only, nothing copied.
+ */
+export interface LibraryMeta {
+  kind: ModelKind
+  base: ModelBase
+  moves: string[]
+  steps: number
+  difficulty: Difficulty
+  traditional: boolean
+  /** Required when `traditional` is false: who gave written permission, when, and where it is kept. */
+  permission?: string
+  references: string[]
+}
+
 export interface Script {
   orkami: typeof SCRIPT_VERSION
   /** The model's name (an identifier) and title (for people). */
@@ -104,6 +132,8 @@ export interface Script {
   }
   /** Named points, resolved where they are used. */
   landmarks?: Record<string, PointRef>
+  /** The model's catalogue entry, for a script of the library (`models/`). */
+  library?: LibraryMeta
   steps: ScriptStep[]
 }
 
@@ -276,12 +306,29 @@ function scriptStep(v: unknown, n: number, ids: Set<string>): void {
   }
 }
 
+function libraryMeta(v: unknown): void {
+  if (!isObj(v)) throw new ScriptError(null, 'library must be an object (kind, base, moves, steps, difficulty, traditional, references)')
+  const all = ['kind', 'base', 'moves', 'steps', 'difficulty', 'traditional', 'permission', 'references']
+  keys(v, all, 'library', null)
+  for (const k of all) if (k !== 'permission' && !(k in v)) throw new ScriptError(null, `library has no \`${k}\``)
+  if (!MODEL_KINDS.includes(v.kind as ModelKind)) throw new ScriptError(null, `library.kind must be one of ${MODEL_KINDS.join(', ')}`)
+  if (!MODEL_BASES.includes(v.base as ModelBase)) throw new ScriptError(null, `library.base must be one of ${MODEL_BASES.join(', ')}`)
+  if (!Array.isArray(v.moves) || !v.moves.every(m => typeof m === 'string' && (KINDS as readonly string[]).includes(m))) throw new ScriptError(null, `library.moves must be a list of step kinds (${KINDS.join(', ')})`)
+  if (!Number.isInteger(v.steps) || (v.steps as number) < 1) throw new ScriptError(null, 'library.steps must be the number of steps')
+  if (!DIFFICULTIES.includes(v.difficulty as Difficulty)) throw new ScriptError(null, `library.difficulty must be one of ${DIFFICULTIES.join(', ')}`)
+  if (typeof v.traditional !== 'boolean') throw new ScriptError(null, 'library.traditional must be true or false')
+  if (v.permission !== undefined && typeof v.permission !== 'string') throw new ScriptError(null, 'library.permission must be a string')
+  if (!v.traditional && !(typeof v.permission === 'string' && v.permission.trim())) throw new ScriptError(null, 'a model that is not traditional needs its designer\'s written permission in library.permission (docs/library.md, the rights rule)')
+  if (!Array.isArray(v.references) || !v.references.length || !v.references.every(r => typeof r === 'string' && /^https:\/\/\S+$/.test(r))) throw new ScriptError(null, 'library.references must list at least one https URL the step order was checked against')
+}
+
 /** The script checked against the format: returned typed, or a `ScriptError` naming the step and the fault. */
 export function validateScript(json: unknown): Script {
   if (!isObj(json)) throw new ScriptError(null, 'a script is a JSON object')
   if (!('orkami' in json)) throw new ScriptError(null, 'no `orkami` version (this engine reads `"orkami": 1`)')
   if (json.orkami !== SCRIPT_VERSION) throw new ScriptError(null, `version ${JSON.stringify(json.orkami)} is not one this engine reads (it reads ${SCRIPT_VERSION})`)
-  keys(json, ['orkami', 'name', 'title', 'source', 'paper', 'landmarks', 'steps'], 'the script', null)
+  keys(json, ['orkami', 'name', 'title', 'source', 'paper', 'landmarks', 'library', 'steps'], 'the script', null)
+  if (json.library !== undefined) libraryMeta(json.library)
   for (const k of ['name', 'title', 'source'] as const) if (json[k] !== undefined && typeof json[k] !== 'string') throw new ScriptError(null, `${k} must be a string`)
   if (json.paper !== undefined) {
     if (!isObj(json.paper)) throw new ScriptError(null, 'paper must be an object')

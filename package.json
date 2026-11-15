@@ -70,7 +70,8 @@
     "play": "vite --config playground/vite.config.ts",
     "play:build": "vite build --config playground/vite.config.ts",
     "release-check": "node scripts/release-check.mjs",
-    "models:fold": "node scripts/models-fold.ts"
+    "models:fold": "node scripts/models-fold.ts",
+    "models": "node scripts/models.mjs"
   },
   "devDependencies": {
     "@types/three": "0.186.0",

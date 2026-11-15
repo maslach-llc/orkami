@@ -1,0 +1,47 @@
+{
+  "orkami": 1,
+  "name": "tulip",
+  "title": "The tulip (flat)",
+  "source": "Traditional: the flat tulip flower, a triangle with its two side corners turned up past the top as petals. Not the waterbomb tulip, which is blown up at the end. Step order checked against the references; geometry and wording our own.",
+  "paper": { "shape": "square", "front": "white", "back": "colour" },
+  "library": {
+    "kind": "flower",
+    "base": "triangle",
+    "moves": ["fold"],
+    "steps": 5,
+    "difficulty": "easy",
+    "traditional": true,
+    "references": [
+      "https://www.giladorigami.com/origami-database/Tulip+Traditional"
+    ]
+  },
+  "steps": [
+    {
+      "rotate": -45,
+      "caption": "Start with the square on its corner, the white side up."
+    },
+    {
+      "fold": "valley",
+      "line": { "to": ["corner.tl", "corner.br"] },
+      "caption": "Fold the top corner down to the bottom corner: a triangle, its point down, the stem end of the flower."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": ["corner.br", { "mid": ["center", "corner.tr"] }] },
+      "moving": "corner.tr",
+      "layers": "all",
+      "caption": "Fold the right corner up from the bottom point, so it stands above the top edge: a petal."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": ["corner.br", { "mid": ["center", "corner.bl"] }] },
+      "moving": "corner.bl",
+      "layers": "all",
+      "caption": "Fold the left corner up the same way: the second petal, crossing nothing."
+    },
+    {
+      "turnOver": true,
+      "caption": "Turn the flower over: the bloom on its pointed base."
+    }
+  ]
+}

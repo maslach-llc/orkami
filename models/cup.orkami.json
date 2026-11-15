@@ -1,0 +1,59 @@
+{
+  "orkami": 1,
+  "name": "cup",
+  "title": "The drinking cup",
+  "source": "Traditional: a paper cup that holds water, from a square folded once on its diagonal. Step order checked against the references; geometry and wording our own.",
+  "paper": { "shape": "square", "front": "white", "back": "colour" },
+  "library": {
+    "kind": "object",
+    "base": "triangle",
+    "moves": ["fold"],
+    "steps": 7,
+    "difficulty": "easy",
+    "traditional": true,
+    "references": [
+      "https://origami.guide/traditional-origami/origami-drinking-cup/",
+      "https://origamiheaven.com/historyofthepapercup.htm"
+    ]
+  },
+  "steps": [
+    {
+      "rotate": 135,
+      "caption": "Start with the square turned to a diamond.",
+      "marks": { "rim": { "along": ["corner.br", "corner.tr", 0.41421356237309503] } }
+    },
+    {
+      "fold": "valley",
+      "line": { "to": ["corner.tl", "corner.br"] },
+      "caption": "Fold the bottom corner up to the top corner: a triangle with its fold along the bottom."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": "rim", "onto": ["corner.tr", ["corner.bl", "corner.br"]] },
+      "layers": "all",
+      "caption": "Fold the right corner across to the left edge, so the top of the flap runs level."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": ["corner.tr", "rim"] },
+      "moving": "corner.tl",
+      "caption": "Fold the front layer of the top point down over the flap."
+    },
+    {
+      "turnOver": true,
+      "caption": "Turn the cup over."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": "corner.tr", "onto": ["corner.bl", ["corner.br", "rim"]], "pick": 1 },
+      "layers": "all",
+      "caption": "Fold the other corner across in the same way, to the top of the first flap."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": ["corner.tr", "rim"] },
+      "moving": "corner.br",
+      "caption": "Fold the last top point down. Open the mouth a little and the cup holds water."
+    }
+  ]
+}

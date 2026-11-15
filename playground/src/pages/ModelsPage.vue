@@ -16,7 +16,10 @@ import Model3D from '../components/Model3D.vue'
 import { deg } from '../shared'
 
 const NAMES = Object.keys(models) as NamedModel[]
-const initial = (location.hash.split('?')[1] ?? '').match(/model=(\w+)/)?.[1] as NamedModel | undefined
+const query = location.hash.split('?')[1] ?? ''
+const initial = query.match(/model=(\w+)/)?.[1] as NamedModel | undefined
+// Opened from the Library page (#models?model=swan&play=1): fold it up from the flat sheet once built
+let autoplay = /(^|&)play=1(&|$)/.test(query)
 const name = ref<NamedModel>(initial && NAMES.includes(initial) ? initial : 'preliminaryKite')
 const SIZE = 240
 const slow = ref(false)
@@ -40,6 +43,7 @@ const scrub = ref(0)
 const onScrub = () => fm.value?.set(scrub.value)
 const playTo = async (k: number) => { await fm.value?.play(k); scrub.value = fm.value?.s ?? k }
 const foldUp = async () => { fm.value?.set(0); await playTo(n.value) }
+watch(fm, (v) => { if (v && autoplay) { autoplay = false; void foldUp() } }, { flush: 'post' })
 const unfold = async () => { fm.value?.set(n.value); await playTo(0) }
 
 const key = computed(() => keyAt(built.value, s.value))

@@ -3,9 +3,32 @@
   "name": "preliminaryKite",
   "title": "Preliminary base with kite folds",
   "source": "Traditional: the opening of the crane, as far as the engine closes it (docs/study/04-models-in-steps.md, section 6).",
-  "paper": { "shape": "square", "front": "colour", "back": "white" },
+  "paper": {
+    "shape": "square",
+    "front": "colour",
+    "back": "white"
+  },
   "landmarks": {
-    "centreLine": { "mid": ["center", "corner.br"] }
+    "centreLine": {
+      "mid": [
+        "center",
+        "corner.br"
+      ]
+    }
+  },
+  "library": {
+    "kind": "base",
+    "base": "preliminary",
+    "moves": [
+      "fold",
+      "collapse"
+    ],
+    "steps": 3,
+    "difficulty": "easy",
+    "traditional": true,
+    "references": [
+      "https://origami.guide/animals/birds/traditional-origami-crane/"
+    ]
   },
   "steps": [
     {
@@ -14,13 +37,35 @@
     },
     {
       "fold": "valley",
-      "line": { "edgeTo": [["corner.tr", "mid.right"], ["center", "corner.br"]] },
+      "line": {
+        "edgeTo": [
+          [
+            "corner.tr",
+            "mid.right"
+          ],
+          [
+            "center",
+            "corner.br"
+          ]
+        ]
+      },
       "layers": "top",
       "caption": "Fold the lower right edge of the front flap in to lie along the centre line."
     },
     {
       "fold": "valley",
-      "line": { "edgeTo": [["corner.br", "mid.bottom"], ["center", "corner.br"]] },
+      "line": {
+        "edgeTo": [
+          [
+            "corner.br",
+            "mid.bottom"
+          ],
+          [
+            "center",
+            "corner.br"
+          ]
+        ]
+      },
       "layers": "top",
       "caption": "Do the same on the left: the lower left edge of the front flap in to the centre line."
     }

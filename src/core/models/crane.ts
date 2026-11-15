@@ -11,20 +11,11 @@
 //
 // Compiling replays the engine's solver for every step (seconds in Node, longer in a browser), so
 // the model is built once per size and kept; the drivers read a model and never change it.
-import { compile } from '../script/compile.ts'
 import type { Model } from '../model.ts'
+import { libraryModel } from '../library.ts'
 import { craneScript } from './crane-script.ts'
 
 export { craneScript }
 
-const built = new Map<number, Model>()
-
-/** The traditional crane folded from a square of side `size`: 25 steps, built once per size. */
-export function crane(size = 240): Model {
-  let m = built.get(size)
-  if (!m) {
-    m = compile(craneScript, size)
-    built.set(size, m)
-  }
-  return m
-}
+/** The traditional crane folded from a square of side `size`: 25 steps, built once per size (the library's `libraryModel('crane', size)`). */
+export const crane = (size = 240): Model => libraryModel('crane', size)

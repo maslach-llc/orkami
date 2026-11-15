@@ -1,0 +1,338 @@
+{
+  "orkami": 1,
+  "name": "flappingBird",
+  "title": "The flapping bird",
+  "source": "Traditional: the action model that flaps its wings when the tail is pulled. The bird base as the crane folds it, with the neck and tail turned up unnarrowed. Step order checked against the references; geometry and wording our own.",
+  "paper": {
+    "shape": "square",
+    "front": "white",
+    "back": "colour"
+  },
+  "library": {
+    "kind": "animal",
+    "base": "bird",
+    "moves": [
+      "fold",
+      "unfold",
+      "reverse",
+      "petal",
+      "collapse"
+    ],
+    "steps": 21,
+    "difficulty": "complex",
+    "traditional": true,
+    "references": [
+      "https://origami.guide/origami-animals/origami-birds/origami-flapping-bird/",
+      "https://origamiheaven.com/historyoftheflappingbird.htm",
+      "https://en.wikipedia.org/wiki/Action_origami"
+    ]
+  },
+  "steps": [
+    {
+      "id": "square",
+      "rotate": 135,
+      "marks": {
+        "neckSpine": {
+          "mid": [
+            "corner.tr",
+            "center"
+          ]
+        },
+        "tailSpine": {
+          "mid": [
+            "corner.bl",
+            "center"
+          ]
+        },
+        "headSpine": {
+          "along": [
+            "corner.tr",
+            "center",
+            0.1
+          ]
+        }
+      },
+      "hold": 300,
+      "caption": "Lay the square white side up, so the colour ends outside, and turn it so a corner points up."
+    },
+    {
+      "id": "preliminaryBase",
+      "collapse": "preliminary",
+      "hold": 300,
+      "caption": "Collapse the square into a preliminary base: the middle lines fold one way, a diagonal the other, and the four corners meet at the open end at the bottom."
+    },
+    {
+      "id": "kiteFrontLeft",
+      "fold": "valley",
+      "line": {
+        "edgeTo": [
+          [
+            "corner.tr",
+            "mid.right"
+          ],
+          [
+            "center",
+            "corner.br"
+          ]
+        ]
+      },
+      "marks": {
+        "pFront": {
+          "meet": [
+            [
+              "corner.tr",
+              {
+                "mid": [
+                  "mid.top",
+                  "mid.right"
+                ]
+              }
+            ],
+            [
+              "center",
+              "mid.top"
+            ]
+          ]
+        }
+      },
+      "hold": 300,
+      "caption": "Fold the lower left edge of the front flap in to lie along the centre line."
+    },
+    {
+      "id": "kiteFrontRight",
+      "fold": "valley",
+      "line": {
+        "edgeTo": [
+          [
+            "corner.br",
+            "mid.bottom"
+          ],
+          [
+            "center",
+            "corner.br"
+          ]
+        ]
+      },
+      "marks": {
+        "qFront": {
+          "meet": [
+            [
+              "corner.br",
+              {
+                "mid": [
+                  "mid.left",
+                  "mid.bottom"
+                ]
+              }
+            ],
+            [
+              "center",
+              "mid.left"
+            ]
+          ]
+        }
+      },
+      "hold": 300,
+      "caption": "Fold the lower right edge in to the centre line the same way: a kite."
+    },
+    {
+      "id": "unfoldKiteFrontRight",
+      "unfold": "kiteFrontRight",
+      "hold": 300,
+      "caption": "Unfold the right kite fold; its crease stays in the paper."
+    },
+    {
+      "id": "unfoldKiteFrontLeft",
+      "unfold": "kiteFrontLeft",
+      "hold": 300,
+      "caption": "Unfold the left one too."
+    },
+    {
+      "id": "petalFront",
+      "petal": "corner.br",
+      "hold": 300,
+      "caption": "Petal fold: lift the bottom point of the front layer up on the line joining the tops of the kite creases, and let its sides fold in along them."
+    },
+    {
+      "id": "turnOverBack",
+      "turnOver": true,
+      "hold": 300,
+      "caption": "Turn the model over."
+    },
+    {
+      "id": "kiteBackLeft",
+      "fold": "valley",
+      "line": {
+        "edgeTo": [
+          [
+            "corner.tl",
+            "mid.top"
+          ],
+          [
+            "center",
+            "corner.tl"
+          ]
+        ]
+      },
+      "hold": 300,
+      "caption": "Fold the lower left edge of this side's flap in to the centre line."
+    },
+    {
+      "id": "kiteBackRight",
+      "fold": "valley",
+      "line": {
+        "edgeTo": [
+          [
+            "corner.tl",
+            "mid.left"
+          ],
+          [
+            "center",
+            "corner.tl"
+          ]
+        ]
+      },
+      "hold": 300,
+      "caption": "And the lower right edge."
+    },
+    {
+      "id": "unfoldKiteBackRight",
+      "unfold": "kiteBackRight",
+      "hold": 300,
+      "caption": "Unfold the right kite fold."
+    },
+    {
+      "id": "unfoldKiteBackLeft",
+      "unfold": "kiteBackLeft",
+      "hold": 300,
+      "caption": "Unfold the left one."
+    },
+    {
+      "id": "petalBack",
+      "petal": "corner.tl",
+      "hold": 300,
+      "caption": "Petal fold this side the same way: the bird base, two long points up and two legs down."
+    },
+    {
+      "id": "turnOverFront",
+      "turnOver": true,
+      "hold": 300,
+      "caption": "Turn the model over again."
+    },
+    {
+      "id": "neck",
+      "reverse": "inside",
+      "flap": "neckSpine",
+      "line": {
+        "through": {
+          "along": [
+            "mid.top",
+            "corner.tr",
+            0.1
+          ]
+        },
+        "angle": 115,
+        "from": [
+          "corner.tr",
+          "center"
+        ]
+      },
+      "hold": 300,
+      "caption": "Inside reverse fold the left leg up and out between the layers, wide as it is: the neck."
+    },
+    {
+      "id": "tail",
+      "reverse": "inside",
+      "flap": "tailSpine",
+      "line": {
+        "through": {
+          "along": [
+            "mid.top",
+            "corner.bl",
+            0.1
+          ]
+        },
+        "angle": -115,
+        "from": [
+          "corner.bl",
+          "center"
+        ]
+      },
+      "hold": 300,
+      "caption": "Inside reverse fold the right leg up the same way: the tail."
+    },
+    {
+      "id": "head",
+      "reverse": "inside",
+      "flap": "headSpine",
+      "line": {
+        "through": {
+          "along": [
+            "corner.tr",
+            "neckSpine",
+            0.3
+          ]
+        },
+        "angle": 45,
+        "from": [
+          "neckSpine",
+          "corner.tr"
+        ]
+      },
+      "hold": 300,
+      "caption": "Inside reverse fold the tip of the neck down: the head."
+    },
+    {
+      "id": "wingFront",
+      "fold": "valley",
+      "line": {
+        "through": {
+          "along": [
+            "mid.top",
+            "center",
+            0.5
+          ]
+        },
+        "perpendicular": [
+          "mid.top",
+          "center"
+        ]
+      },
+      "moving": "corner.br",
+      "hold": 300,
+      "caption": "Fold the front wing down across the body."
+    },
+    {
+      "id": "turnOverWing",
+      "turnOver": true,
+      "hold": 300,
+      "caption": "Turn the model over."
+    },
+    {
+      "id": "wingBack",
+      "fold": "valley",
+      "line": {
+        "through": {
+          "along": [
+            "mid.top",
+            "center",
+            0.5
+          ]
+        },
+        "perpendicular": [
+          "mid.top",
+          "center"
+        ]
+      },
+      "moving": "corner.tl",
+      "hold": 300,
+      "caption": "Fold the other wing down the same way."
+    },
+    {
+      "id": "bird",
+      "turnOver": true,
+      "hold": 300,
+      "caption": "Turn it back: the flapping bird. Hold it below the neck, pull the tail, and the wings flap."
+    }
+  ]
+}

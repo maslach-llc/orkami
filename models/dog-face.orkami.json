@@ -1,0 +1,61 @@
+{
+  "orkami": 1,
+  "name": "dogFace",
+  "title": "The dog face",
+  "source": "Traditional: a dog's face from a square folded on its diagonal, the two side corners turned down as floppy ears and the point turned up as the nose. Step order checked against the references; geometry and wording our own.",
+  "paper": { "shape": "square", "front": "white", "back": "colour" },
+  "library": {
+    "kind": "animal",
+    "base": "triangle",
+    "moves": ["fold", "unfold"],
+    "steps": 7,
+    "difficulty": "easy",
+    "traditional": true,
+    "references": [
+      "https://origami.guide/?p=6694"
+    ]
+  },
+  "steps": [
+    {
+      "rotate": -45,
+      "caption": "Start with the square on its corner, the white side up."
+    },
+    {
+      "fold": "valley",
+      "line": { "to": ["corner.tl", "corner.br"] },
+      "caption": "Fold the top corner down to the bottom corner: a triangle, its fold along the top."
+    },
+    {
+      "id": "halve",
+      "fold": "valley",
+      "line": { "to": ["corner.bl", "corner.tr"] },
+      "layers": "all",
+      "caption": "Fold the triangle in half, the left corner onto the right."
+    },
+    {
+      "unfold": "halve",
+      "caption": "Unfold it again: a crease marks the middle."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": [{ "along": ["center", "corner.tr", 0.15] }, { "along": ["corner.tr", "corner.br", 0.25] }] },
+      "moving": "corner.tr",
+      "layers": "all",
+      "caption": "Fold the right corner down on a slant: a floppy ear."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": [{ "along": ["center", "corner.bl", 0.15] }, { "along": ["corner.bl", "corner.br", 0.25] }] },
+      "moving": "corner.bl",
+      "layers": "all",
+      "caption": "Fold the left corner down the same way: the other ear."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": { "along": ["corner.br", "center", 0.2] }, "perpendicular": ["center", "corner.br"] },
+      "moving": "corner.br",
+      "layers": "all",
+      "caption": "Fold the bottom point up a little, both layers together: the nose, and the dog looks out."
+    }
+  ]
+}
