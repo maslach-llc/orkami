@@ -520,7 +520,7 @@ The finishing step with held angles is allowed by this record and built in by th
 no model has one yet (the crane's wings are doc 13): D1's owner is asked to confirm it with doc
 09's attended check, and D1 stands unamended until then.
 
-## D20 (draft, doc 10 confirms). The general closure: Tachi's loop constraint, followed along its null space
+## D20 (confirmed by doc 10, 2026-11-15). The general closure: Tachi's loop constraint, followed along its null space
 
 **Decision.** A step's pose is solved over the step's moving creases only, every other crease held.
 Each interior vertex the step touches contributes the loop constraint (the product of the rotations
@@ -544,7 +544,51 @@ general solver cannot regress them.
 (the mirror petal branch runs a crease to 360); the skew part alone as the residual; a dependency
 for linear algebra.
 
-## D21 (draft, docs 10 and 11 confirm). A step that is not rigid plays a rigid path through a relaxed crease set
+**Confirmed 2026-11-15 (doc 10), with what building it settled.** This is the entry that reverses
+D3's "rules out a general constraint solver in the core" for models; a page block's named folds
+keep D3 and D10 as they were. `src/core/solve.ts`: `vertexLoops(fold)` reads every interior
+vertex's creases in counterclockwise order, `closeLoops(loops, angles, unknowns)` is Newton on the
+nine-entry residual with every other crease held. Five things the draft left open:
+
+- *Sign and order do not matter, the crease's own angle does.* The clockwise product's solutions
+  are the mirrors of the counterclockwise ones, and the mirror of a folded state is a folded state,
+  so the engine's own signed angles (valley positive, the closing creases' measured dihedral) go in
+  as they are. Checked: the bisection's poses of both bases close the loop to 1e-12 at every
+  sampled t.
+- *Newton, damped, exact.* Gauss-Newton with a Levenberg damping that grows when a step does not
+  lower the residual, an exact Jacobian (dP / d rho_k = prefix_k K_k suffix_k around the loop), the
+  normal equations summed loop by loop (each loop touches only its own creases) and Cholesky: 64
+  iterations at most, the loops closed to 1e-10. The damped normal equations take the
+  minimum-norm correction, so a step with freedom left after its driven creases moves along the
+  null space no further than it must.
+- *Continuation by driven creases and a target predictor, not pseudo-arclength.* A step's driven
+  creases follow its schedule, as every other crease in the engine does, and its dependent creases
+  are solved at each frame from the last frame's angles carried toward the step's targets (the
+  progress's change applied to the straight path from start to target). That predictor is what
+  picks the branch at a singular start, the role the draft gave the null direction toward the
+  targets; it needs no SVD, and the schedule keeps its meaning. `model()` tables the path at 65
+  even progresses from the step's start (a frame that moves a crease more than 0.1 rad is taken
+  again in 8 substeps), and every frame at play is Newton from that table, so a frame is the same
+  whether the model is scrubbed or played. The end is taken exactly at the step's targets once the
+  path is within 1e-4 rad of them: at a flat fold Newton closes the loop to the tolerance with the
+  angle only to about its square root.
+- *Who is driven.* `Step.solve` names the dependent creases; without it, a step whose interpolation
+  closes is played as before (bit for bit: the 09 model is unchanged), and one that would tear has
+  every moved crease at the loops it touches solved but the one that travels farthest, one per
+  group of loops. Every closing crease at a touched loop is solved. The singular starts are real
+  and the step must pick: the petal fold driven by a kite crease takes the kite branch, driven by
+  the petal line it reaches the half bird base (`test/solve.test.ts`, 200 frames, worst residual
+  9.9e-11); a flat Miura sheet driven in one zigzag column can leave another column flat while the
+  rows fold straight through it, so a Miura step drives every column.
+- *What the D10 test shows, and does not.* The general solver lands within 1e-7 of the bisection
+  on both bases at 20 t from flat to just short of closed. At t = 0 itself it need not: with every
+  driven crease at 180 the loop closes along a continuum (the preliminary's diagonals turn freely
+  there), which is one more reason the bases keep the bisection.
+
+The budget: a 40-face step (a Miura sheet, 28 interior vertices, 63 unknowns) solves a frame in
+about 0.7 ms in Node on the dev box, printed by the test and not asserted.
+
+## D21 (mechanism confirmed by doc 10, 2026-11-15; doc 11 confirms it on the reverse fold). A step that is not rigid plays a rigid path through a relaxed crease set
 
 **Decision.** When the closure has no rigid path from a step's start to its end with only the
 step's creases free, the step is played over a relaxed set: the step's creases plus the creases of
@@ -566,6 +610,22 @@ whole, and the flap opening and closing is a motion paper really makes.
 **Rules out.** Bending a face; strain; auxiliary hinges hidden in a face (unless D1 is amended,
 with a budget, should doc 10 find the relaxed path reads badly on the crane's neck); a morph or a
 crossfade between two keyframes; tearing the sheet when no path exists.
+
+**Mechanism confirmed 2026-11-15 (doc 10).** Doc 08 picked the relaxed set over auxiliary
+creases, so doc 10 builds no `Step.auxiliary`. `Step.relax` names creases a step may open and
+must bring back; they are unknowns of the general solver headed for their start angle, and the
+step refuses an end where one is more than 1e-4 rad from it ("does not reach its end ... a relaxed
+crease must be back at its start"). When a step does not close on its own creases (and its
+`relax`), `model()` widens: each face at a crease the step moves contributes the k nearest creases
+up its hinge chain, k = 1, 2, ... until every chain reaches the root; the first set whose path
+closes and reaches the end is played, and a step that none closes throws, naming the step and the
+vertex ("... no relaxed set of the flaps it acts on, up to the root, gives it a rigid path"). The
+chain toward the root is the hinge tree's reading of "one flap at a time toward the root". Tested:
+a degree-3 vertex fails with the named error, a relaxed Miura crease that cannot return is refused,
+and a relaxed crease the path does not need stays at its start while the step plays exactly as the
+interpolation does. Not settled here, and left to doc 11: whether the widening finds the reverse
+fold's path on a held flap (the spine opening through the flat vertex) and how it reads; doc 11
+confirms that or replaces the widening rule.
 
 ## D22 (draft, doc 11 confirms). A crease made through layers is the fold line mapped back through each layer
 

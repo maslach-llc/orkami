@@ -7,10 +7,15 @@
 //
 // Time is `s` in [0, steps.length]: 0 the flat sheet, k the end of step k (a keyframe), the
 // fraction between the progress through the next step on that step's schedule. Each step reuses
-// the fold's hinge composition (`poseAngles`); a closure (D10's bases) is solved in a step that
-// drives it. Until the general solver (doc 10, D20) a step must be closable by the hinge tree as
-// it stands: `model()` samples every step and refuses one that would tear the sheet at a crease
-// left out of the tree.
+// the fold's hinge composition (`poseAngles`); a closure (D10's bases) is solved by its bisection
+// in a step that drives it. Any other step whose interpolated angles would tear the sheet is
+// closed by the general solver (D20, `solve.ts`): the step's driven creases follow its schedule,
+// its dependent creases (`solve`, else every moved crease at the loops it touches but the one that
+// travels farthest, plus every closing crease there) are solved by Newton at each frame, warm
+// started from a table of the step's path built here, frame by frame from its start. A step with
+// no rigid path on its own creases is played over a relaxed set (D21): creases of the flaps it acts
+// on, widened toward the root, which may open during the step and are back at their start angle at
+// its end. `model()` samples every step and refuses one that would tear the sheet anyway.
 //
 // The layer order (D12 generalized): at each keyframe the faces that overlap in the folded image
 // are ordered from the paper itself, a pair that moved together in the step keeping its order in
@@ -19,9 +24,10 @@
 // to the next half way through the step, where the moving paper is in the air and the swap cannot
 // show; at every keyframe the layers are exactly that rest state's.
 import type { Pt } from './affine.ts'
-import { assertValid, convex, tolerance, treeCreases, type Crease, type CreaseId, type FaceId, type Fold } from './fold.ts'
+import { assertValid, convex, sign, tolerance, treeCreases, type Crease, type CreaseId, type FaceId, type Fold } from './fold.ts'
 import { poseAngles, solveClosure, type Pose } from './pose.ts'
 import { creaseDuration, progress, type Entry } from './schedule.ts'
+import { closeLoops, loopsResidual, SOLVER, touchedLoops, vertexLoops, type VertexLoop } from './solve.ts'
 import { invertRigid as invert4, multiply, transform, type Mat4 } from './space.ts'
 import type { StackOrder } from './stack.ts'
 import { hingeTree, reach, type HingeTree } from './tree.ts'
@@ -35,10 +41,22 @@ export interface Step {
   schedule?: Record<CreaseId, Entry>
   /** The step's length in ms at the default pace; from the longest flap it moves by default (D4). */
   duration?: number
+  /** The tree creases the general solver finds the angles of (D20), the rest of `moves` driven by the schedule. A solved crease named in `moves` must land on its target; one not named ends where the paper puts it. By default, when the step's interpolated angles would tear the sheet, every moved crease at the loops it touches is solved but the one that travels farthest (one per group of loops joined by moving creases). */
+  solve?: CreaseId[]
+  /** Tree creases the step may open on its way and must bring back to their start angle by its end (D21's relaxed set), when its own creases have no rigid path. Widened toward the root by `model()` when needed. */
+  relax?: CreaseId[]
 }
 
-/** A step as a model holds it: its duration resolved. */
-export type ModelStep = Step & { duration: number }
+/** How the general solver plays a step (D20, D21): the driven creases, the unknowns Newton solves (dependent, relaxed and closing creases), the relaxed ones, and the unknowns' angles at `TABLE + 1` evenly spaced progresses, the warm start of every frame. */
+export interface StepClosure {
+  driven: CreaseId[]
+  unknowns: CreaseId[]
+  relaxed: CreaseId[]
+  table: number[][]
+}
+
+/** A step as a model holds it: its duration resolved, and its closure when the general solver plays it. */
+export type ModelStep = Step & { duration: number; closure?: StepClosure }
 
 /** A keyframe's layer order: the stack the drivers lift flaps by (D12), and the overlapping pairs it was read from, the first face over the second (what FOLD's `faceOrders` records). */
 export interface ModelStack extends StackOrder {
@@ -67,16 +85,172 @@ function drivenClosures(fold: Fold, step: Step) {
     c.id in step.moves && !cl.solved.includes(c.id) && (at(c.a, cl.vertex) || at(c.b, cl.vertex))))
 }
 
-/** The tree creases' angles at a progress through a step that starts from `from`, closures solved. */
-function stepAngles(fold: Fold, step: Step, from: Record<CreaseId, number>, x: number, tree: HingeTree): Record<CreaseId, number> {
+/** The tree creases' angles at a progress through a step that starts from `from`, closures solved: by the general solver when the step has a closure (D20), else D10's bisection for a base it drives. */
+function stepAngles(fold: Fold, step: Step & { closure?: StepClosure }, from: Record<CreaseId, number>, x: number, tree: HingeTree): Record<CreaseId, number> {
+  const angles = drivenAngles(fold, step, from, x)
+  const cl = step.closure
+  if (!cl) {
+    for (const c of drivenClosures(fold, step)) solveClosure(fold, c, angles, tree)
+    return angles
+  }
+  // The warm start: the step's table at x, exact at its samples
+  const pos = Math.min(1, Math.max(0, x)) * TABLE
+  const k = Math.min(TABLE - 1, Math.floor(pos)), f = pos - k
+  const lo = cl.table[k]!, hi = cl.table[k + 1]!
+  cl.unknowns.forEach((id, i) => { angles[id] = f === 0 ? lo[i]! : f === 1 ? hi[i]! : lo[i]! + (hi[i]! - lo[i]!) * f })
+  if (f === 0 || f === 1) return angles
+  const r = closeLoops(stepLoops(fold, cl), angles, cl.unknowns)
+  if (!r.ok) throw new Error(`step ${step.name} does not close at vertex ${at(r.vertex)} at ${x} of the step (residual ${r.residual.toExponential(2)} after ${r.iterations} iterations)`)
+  return angles
+}
+
+/** The table's resolution: the unknowns are solved at this many even steps of progress when a model is built. */
+const TABLE = 64
+/** How near the general solver must end to a step's targets before they are taken exactly (radians: a flat fold is a singular point, where Newton closes the loop to the tolerance with the angle only to about its square root). */
+const END_TOL = 1e-4
+/** A table frame that moves any unknown further than this (radians) is solved again in `SUBSTEPS` steps. */
+const STRIDE = 0.1
+const SUBSTEPS = 8
+
+const at = (v: Pt | null) => v ? `(${+v[0].toFixed(6)}, ${+v[1].toFixed(6)})` : '(none)'
+
+/** Every crease's angle a step's schedule gives at x: moved tree creases interpolated from `from` toward their targets, every other crease held. */
+function drivenAngles(fold: Fold, step: Step, from: Record<CreaseId, number>, x: number): Record<CreaseId, number> {
   const angles: Record<CreaseId, number> = {}
+  for (const c of fold.creases) angles[c.id] = from[c.id] ?? 0
   for (const c of treeCreases(fold)) {
     const a0 = from[c.id] ?? 0
     const a1 = step.moves[c.id]
-    angles[c.id] = a1 === undefined ? a0 : a0 + (a1 - a0) * progress(step.schedule?.[c.id] ?? { start: 0, duration: 1 }, x)
+    if (a1 !== undefined) angles[c.id] = a0 + (a1 - a0) * progress(step.schedule?.[c.id] ?? { start: 0, duration: 1 }, x)
   }
-  for (const cl of drivenClosures(fold, step)) solveClosure(fold, cl, angles, tree)
   return angles
+}
+
+/** The loops a step's closure constrains: every loop with an unknown or a driven crease. */
+function stepLoops(fold: Fold, cl: StepClosure): VertexLoop[] {
+  return touchedLoops(vertexLoops(fold), new Set([...cl.unknowns, ...cl.driven]))
+}
+
+/**
+ * Plan the general solver's path through a step (D20): which creases are driven and which
+ * solved, and the table of the unknowns' angles at every 1 / TABLE of the step, each frame
+ * warm-started from the last and carried toward the step's targets. Throws, naming the step and
+ * the vertex, when a frame does not close or the path does not reach the step's end.
+ */
+function planStep(fold: Fold, step: Step, index: number, from: Record<CreaseId, number>, relaxed: CreaseId[]): StepClosure {
+  const label = `step ${index + 1} (${step.name})`
+  const loops = vertexLoops(fold)
+  const closing = new Set(fold.creases.filter(c => c.closing).map(c => c.id))
+  const tree = new Set(treeCreases(fold).map(c => c.id))
+  const moved = Object.keys(step.moves)
+  const travel = (id: CreaseId) => Math.abs((step.moves[id] ?? 0) - (from[id] ?? 0))
+  let dependent: CreaseId[]
+  if (step.solve) dependent = [...step.solve]
+  else {
+    // Every moved tree crease at the loops the step touches, but one per group of loops joined by moving creases: the one that travels farthest
+    const active = new Set([...moved, ...relaxed])
+    const touched = touchedLoops(loops, active)
+    const parent = touched.map((_, i) => i)
+    const root = (i: number): number => parent[i] === i ? i : (parent[i] = root(parent[i]!))
+    const joins = new Set([...active, ...closing])
+    touched.forEach((l, i) => touched.forEach((m, j) => {
+      if (j > i && l.rays.some(r => joins.has(r.crease) && m.rays.some(q => q.crease === r.crease))) parent[root(j)] = root(i)
+    }))
+    const candidates = new Map<number, CreaseId[]>()
+    for (const id of moved) {
+      if (!tree.has(id)) continue
+      const i = touched.findIndex(l => l.rays.some(r => r.crease === id))
+      if (i < 0) continue
+      const g = root(i)
+      candidates.set(g, [...(candidates.get(g) ?? []), id])
+    }
+    dependent = []
+    for (const ids of candidates.values()) {
+      const lead = ids.reduce((a, b) => travel(b) > travel(a) ? b : a)
+      dependent.push(...ids.filter(id => id !== lead))
+    }
+  }
+  // The unknowns: the dependent and relaxed creases, and every closing crease at a loop the step touches, grown until no new loop is reached
+  const unknowns = new Set([...dependent, ...relaxed])
+  const driven = moved.filter(id => tree.has(id) && !unknowns.has(id))
+  for (;;) {
+    const touched = touchedLoops(loops, new Set([...unknowns, ...driven]))
+    const before = unknowns.size
+    for (const l of touched) for (const r of l.rays) if (closing.has(r.crease)) unknowns.add(r.crease)
+    if (unknowns.size === before) break
+  }
+  const ids = [...unknowns]
+  const cl: StepClosure = { driven, unknowns: ids, relaxed: [...relaxed], table: [] }
+  const constrained = stepLoops(fold, cl)
+  // Where each unknown is headed: its target, else its start (a relaxed or an unnamed closing crease), else the pattern's folded angle (a solved crease the step does not name)
+  const relaxedSet = new Set(relaxed)
+  const goal = ids.map(id => {
+    const named = step.moves[id]
+    if (named !== undefined) return named
+    if (relaxedSet.has(id) || closing.has(id)) return from[id] ?? 0
+    const c = fold.creases.find(c => c.id === id)!
+    return sign(c.assignment) * c.closed
+  })
+  const start = ids.map(id => from[id] ?? 0)
+  const hint = (x: number) => { const p = progress({ start: 0, duration: 1 }, x); return ids.map((_, i) => start[i]! + (goal[i]! - start[i]!) * p) }
+  // One frame from (x0, its angles) to x1: the warm start carried toward the targets, then Newton
+  const frame = (x0: number, x1: number, before: number[]) => {
+    const angles = drivenAngles(fold, step, from, x1)
+    const h0 = hint(x0), h1 = hint(x1)
+    ids.forEach((id, i) => { angles[id] = Math.min(Math.PI, Math.max(-Math.PI, before[i]! + h1[i]! - h0[i]!)) })
+    const r = closeLoops(constrained, angles, ids)
+    if (!r.ok) throw new Error(`${label} does not close at vertex ${at(r.vertex)} at ${+x1.toFixed(6)} of the step (residual ${r.residual.toExponential(2)} after ${r.iterations} iterations)`)
+    return { angles, row: ids.map(id => angles[id]!) }
+  }
+  cl.table.push(start)
+  let prev = start
+  for (let k = 1; k <= TABLE; k++) {
+    const x = k / TABLE, x0 = (k - 1) / TABLE
+    let { angles, row } = frame(x0, x, prev)
+    // A frame that moves a crease far is taken again in small steps, so the path cannot leave its branch between two samples
+    if (row.some((v, i) => Math.abs(v - prev[i]!) > STRIDE)) {
+      row = prev
+      for (let j = 1; j <= SUBSTEPS; j++) {
+        const next = frame(x0 + (j - 1) / (SUBSTEPS * TABLE), x0 + j / (SUBSTEPS * TABLE), row)
+        angles = next.angles
+        row = next.row
+      }
+    }
+    if (k === TABLE) {
+      // The end: the named targets and the relaxed creases' start, taken exactly once the path is there
+      const fixed = ids.map((id, i) => step.moves[id] !== undefined || relaxedSet.has(id) ? goal[i]! : null)
+      const off = ids.findIndex((id, i) => fixed[i] !== null && Math.abs(row[i]! - fixed[i]!) > END_TOL)
+      if (off >= 0) throw new Error(`${label} does not reach its end: crease ${ids[off]} ends at ${row[off]!} on the closing path, not ${fixed[off]}${relaxedSet.has(ids[off]!) ? ' (a relaxed crease must be back at its start)' : ''}`)
+      row = row.map((v, i) => fixed[i] ?? v)
+      const exact: Record<CreaseId, number> = { ...angles }
+      ids.forEach((id, i) => { exact[id] = row[i]! })
+      const free = ids.filter((_, i) => fixed[i] === null)
+      const rr = free.length ? closeLoops(constrained, exact, free) : { ok: true, ...loopsResidual(constrained, exact) }
+      if (!rr.ok || loopsResidual(constrained, exact).residual > SOLVER.tolerance * 10) throw new Error(`${label} does not close at vertex ${at(rr.vertex)} at its end, with its targets`)
+      row = ids.map(id => exact[id]!)
+    }
+    cl.table.push(row)
+    prev = row
+  }
+  return cl
+}
+
+/** D21's relaxed sets for a step, smallest first: the creases of the flaps it acts on, one hinge further up toward the root each time (each face at a moving crease contributes the k nearest creases of its chain), until every chain reaches the root. */
+function relaxRings(fold: Fold, step: Step, tree: HingeTree): CreaseId[][] {
+  const moving = new Set([...Object.keys(step.moves), ...(step.solve ?? [])])
+  const faces = new Set<FaceId>()
+  for (const c of fold.creases) if (moving.has(c.id)) { faces.add(c.parent); faces.add(c.child) }
+  const own = new Set(step.relax ?? [])
+  const rings: CreaseId[][] = []
+  let last = -1
+  for (let k = 1; ; k++) {
+    const ring = new Set(own)
+    for (const f of faces) for (const id of [...(tree.chain[f] ?? [])].reverse().slice(0, k)) if (!moving.has(id)) ring.add(id)
+    if (ring.size === last) break
+    if (ring.size > own.size) rings.push([...ring])
+    last = ring.size
+  }
+  return rings
 }
 
 /** The worst distance, over the creases left out of the tree, between where the crease's two faces put its ends: 0 when the sheet is whole. */
@@ -111,6 +285,15 @@ export function model(pattern: Fold, steps: Step[]): Model {
       if (!Number.isFinite(a) || Math.abs(a) > Math.PI + 1e-9) throw new Error(`step ${i + 1} (${s.name}) moves crease ${id} to ${a}, outside [-pi, pi]`)
     }
     for (const id of Object.keys(s.schedule ?? {})) if (!(id in s.moves)) throw new Error(`step ${i + 1} (${s.name}) schedules crease ${id}, which it does not move`)
+    for (const [key, list] of [['solves', s.solve], ['relaxes', s.relax]] as const) {
+      for (const id of list ?? []) {
+        const c = byId.get(id)
+        if (!c) throw new Error(`step ${i + 1} (${s.name}) ${key} crease ${id}, which the pattern does not have`)
+        if (c.closing) throw new Error(`step ${i + 1} (${s.name}) ${key} crease ${id}, a closing crease: the solver closes those itself`)
+        if (s.schedule?.[id]) throw new Error(`step ${i + 1} (${s.name}) schedules crease ${id}, which the solver ${key === 'solves' ? 'solves' : 'relaxes'}: only a driven crease has a schedule`)
+      }
+    }
+    for (const id of s.relax ?? []) if (id in s.moves || s.solve?.includes(id)) throw new Error(`step ${i + 1} (${s.name}) relaxes crease ${id}, which it also moves: a relaxed crease ends where it started`)
     const moved = treeCreases(pattern).filter(c => c.id in s.moves)
     const far = moved.reduce((m, c) => Math.max(m, reach(pattern, c.id, tree)), 0)
     return { ...s, duration: s.duration ?? creaseDuration(far) }
@@ -122,13 +305,42 @@ export function model(pattern: Fold, steps: Step[]): Model {
   keys.push(flat)
   resolved.forEach((s, i) => {
     const from = keys[i]!
-    let end: Pose | undefined
-    for (const x of SAMPLES) {
-      const p = poseAngles(pattern, stepAngles(pattern, s, from, x, tree), tree)
-      const g = jointGap(pattern, p)
-      if (g.gap > tol) throw new Error(`step ${i + 1} (${s.name}) tears the sheet at crease ${g.crease} (${g.gap.toExponential(2)} apart at ${x} of the step): its moving set is not one the engine can close yet (a tree, or a D10 base, until the general solver)`)
-      if (x === 1) end = p
+    const label = `step ${i + 1} (${s.name})`
+    // The interpolated path closes (a tree, a loop the targets close) or a D10 base is driven: play it as it is
+    const sampled = (): { torn?: { crease: CreaseId | null; gap: number; x: number }; end?: Pose } => {
+      let end: Pose | undefined
+      for (const x of SAMPLES) {
+        const p = poseAngles(pattern, stepAngles(pattern, s, from, x, tree), tree)
+        const g = jointGap(pattern, p)
+        if (g.gap > tol) return { torn: { ...g, x } }
+        if (x === 1) end = p
+      }
+      return { end: end! }
     }
+    let run = s.solve || s.relax ? null : sampled()
+    if (!run || run.torn) {
+      if (!s.solve && !s.relax && drivenClosures(pattern, s).length) {
+        const g = run!.torn!
+        throw new Error(`${label} tears the sheet at crease ${g.crease} (${g.gap.toExponential(2)} apart at ${g.x} of the step): a D10 base is closed by its bisection and nothing else may move with it`)
+      }
+      // The general solver (D20), on the step's own creases, then over D21's relaxed sets
+      const attempts = [s.relax ?? [], ...relaxRings(pattern, s, tree)]
+      let first: Error | null = null
+      for (const relaxed of attempts) {
+        try {
+          s.closure = planStep(pattern, s, i, from, relaxed)
+        } catch (e) {
+          first ??= e as Error
+          continue
+        }
+        run = sampled()
+        if (!run.torn) break
+        first ??= new Error(`${label} tears the sheet at crease ${run.torn.crease} (${run.torn.gap.toExponential(2)} apart at ${run.torn.x} of the step)`)
+        delete s.closure
+      }
+      if (!s.closure || !run || run.torn) throw new Error(`${first!.message}; no relaxed set of the flaps it acts on, up to the root, gives it a rigid path either (D21)`)
+    }
+    const end = run.end!
     const key: Record<CreaseId, number> = {}
     for (const c of pattern.creases) {
       const measured = end!.angles[c.id] ?? 0
