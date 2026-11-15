@@ -1,0 +1,70 @@
+{
+  "orkami": 1,
+  "name": "swan",
+  "title": "The swan",
+  "source": "Traditional (the simple swan): a kite narrowed twice, folded in half, the neck and head turned out by inside reverse folds. Step order checked against the references; geometry and wording our own.",
+  "paper": { "shape": "square", "front": "white", "back": "colour" },
+  "landmarks": {
+    "kiteLeft": { "sheet": [0.41421356237309503, 1] },
+    "kiteRight": { "sheet": [1, 0.41421356237309503] }
+  },
+  "library": {
+    "kind": "animal",
+    "base": "kite",
+    "moves": ["fold", "reverse", "collapse"],
+    "steps": 8,
+    "difficulty": "intermediate",
+    "traditional": true,
+    "references": [
+      "https://origami.guide/?p=5062",
+      "https://origamiheaven.com/historyofthesimpleswan.htm"
+    ]
+  },
+  "steps": [
+    {
+      "rotate": -135,
+      "caption": "Start with the square on its corner.",
+      "marks": {
+        "neckSpine": { "along": ["corner.tl", "corner.br", 0.2] },
+        "headSpine": { "along": ["corner.tl", "corner.br", 0.03] }
+      }
+    },
+    {
+      "collapse": "kite",
+      "caption": "Fold a kite: two edges in to lie along the diagonal."
+    },
+    {
+      "turnOver": true,
+      "caption": "Turn the kite over."
+    },
+    {
+      "fold": "valley",
+      "line": { "edgeTo": [["corner.tl", "kiteLeft"], ["corner.tl", "corner.br"]] },
+      "caption": "Fold one long edge in to the centre line again."
+    },
+    {
+      "fold": "valley",
+      "line": { "edgeTo": [["corner.tl", "kiteRight"], ["corner.tl", "corner.br"]] },
+      "caption": "Fold the other long edge in too: the point is narrow now, the neck to be."
+    },
+    {
+      "fold": "mountain",
+      "line": { "through": ["center", "corner.br"] },
+      "moving": "mid.right",
+      "layers": "all",
+      "caption": "Fold the model in half along its centre line, the sides going back."
+    },
+    {
+      "reverse": "inside",
+      "flap": "neckSpine",
+      "line": { "through": { "along": ["center", "corner.tl", 0.3] }, "angle": 142.5, "from": ["center", "corner.tl"] },
+      "caption": "Turn the narrow point up between the halves of the body: an inside reverse fold makes the neck."
+    },
+    {
+      "reverse": "inside",
+      "flap": "headSpine",
+      "line": { "through": { "along": ["corner.tl", "neckSpine", 0.4] }, "angle": 60, "from": ["neckSpine", "corner.tl"] },
+      "caption": "Turn the tip of the neck forward the same way: the head."
+    }
+  ]
+}

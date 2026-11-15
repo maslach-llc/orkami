@@ -96,8 +96,9 @@ export function playModel(m: Model, options: { from?: number; to?: number; pace?
   return {
     from, to, duration,
     frame(ms: number): PlayFrame {
-      const s = dir > 0 ? forwardAt(ms) : forwardAt(duration - ms)
       const done = ms >= duration
+      // The ends are exact: summing the pieces' durations back off can leave s a rounding short of them
+      const s = done ? to : ms <= 0 ? from : dir > 0 ? forwardAt(ms) : forwardAt(duration - ms)
       // At the end of the run the caption is the step just played
       const step = done && n ? (dir > 0 ? Math.max(0, Math.ceil(to - 1e-9) - 1) : Math.min(n - 1, Math.floor(to + 1e-9))) : stepPlaying(m, s, dir)
       return { s, step, caption: captionOf(m, step), view: viewAt(m, s) }

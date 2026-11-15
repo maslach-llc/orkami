@@ -57,8 +57,27 @@ versions follow [semantic versioning](https://semver.org/) (before 1.0, a minor 
 - A script's marks are kept on the model (`extra['orkami:script'].marks`).
 - The playground's Models page: the crane (WebGL), each step's caption, fold up and unfold
   buttons, the view steps turning the stage; `#models?model=crane` opens it.
+- The library (doc 14, `docs/library.md`): ten traditional models as scripts in `models/`, the
+  flat tulip, the cup, the dog, cat and fox faces, the cicada, the swan, the samurai helmet, the
+  flapping bird and the crane, each checked by one table-driven suite (`test/library.test.ts`):
+  compiles, plays flat to finished to flat, every sampled frame rigid and joined with no faces
+  passing through each other, every step end flat-folded. A script's `library` entry (kind,
+  base, moves, steps, difficulty, traditional or the designer's permission, references by URL);
+  `library()`, `libraryModel`, `catalogueEntry`, `movesOf`, `difficultyOf`, `difficultyScore`.
+  `npm run models` writes `models/index.json`, the core's copy of the scripts
+  (`src/core/models/library-data.ts`) and a still of each model (`modelStill`, an SVG with no
+  DOM, in `docs/img/library/`). `models` holds every library model by name, so
+  `<FoldModel model="swan">` works. The fish, the frog and the lily are left for later with the
+  engine's reasons (the root face never moves).
+- The playground's Library page (`#library`): every model's still, filtered by kind and base,
+  opening on the Models page folding it up from the square; each links to its script.
+- `CONTRIBUTING.md`: adding a model, and the rights rule.
 
 ### Changed
+
+- The crane's script starts white side up (`paper.front: white`), so the finished crane shows its
+  colour outside, as the engine's preliminary collapse folds it; its first caption says so.
+- `playModel(...).frame(duration)` lands exactly on `to` (it could stop a rounding short).
 
 - `model()` accepts any step the solver closes: a step whose interpolated angles would tear the
   sheet is solved over its loops (several interior vertices at once: the petal fold, a Miura

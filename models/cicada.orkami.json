@@ -1,0 +1,84 @@
+{
+  "orkami": 1,
+  "name": "cicada",
+  "title": "The cicada",
+  "source": "Traditional: a cicada from a square folded on its diagonal, the side corners brought up and turned down as wings, the top layers folded down for the head. Step order checked against the references; geometry and wording our own.",
+  "paper": { "shape": "square", "front": "white", "back": "colour" },
+  "library": {
+    "kind": "animal",
+    "base": "triangle",
+    "moves": ["fold"],
+    "steps": 10,
+    "difficulty": "easy",
+    "traditional": true,
+    "references": [
+      "https://www.giladorigami.com/origami-database/Cicada+Traditional",
+      "https://www.origamiheaven.com/historyofcicadas.htm"
+    ]
+  },
+  "steps": [
+    {
+      "rotate": 135,
+      "caption": "Start with the square on its corner, the white side up."
+    },
+    {
+      "fold": "valley",
+      "line": { "to": ["corner.tl", "corner.br"] },
+      "caption": "Fold the bottom corner up to the top corner: a triangle, its fold along the bottom."
+    },
+    {
+      "fold": "valley",
+      "line": { "to": ["corner.bl", "corner.br"] },
+      "layers": "all",
+      "caption": "Fold the right corner up to the top point."
+    },
+    {
+      "fold": "valley",
+      "line": { "to": ["corner.tr", "corner.br"] },
+      "layers": "all",
+      "caption": "Fold the left corner up to the top point too: a diamond."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": [{ "along": ["center", "corner.br", 0.4] }, "mid.bottom"] },
+      "moving": "corner.bl",
+      "layers": 2,
+      "caption": "Fold the right flap down on a slant, so its point reaches past the bottom: a wing."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": [{ "along": ["center", "corner.br", 0.4] }, "mid.right"] },
+      "moving": "corner.tr",
+      "layers": 2,
+      "caption": "Fold the left flap down the same way: the other wing."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": { "along": ["corner.br", "center", 0.3] }, "perpendicular": ["center", "corner.br"] },
+      "moving": "corner.br",
+      "layers": "top",
+      "caption": "Fold the front layer of the top point down."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": { "along": ["corner.br", "center", 0.22] }, "perpendicular": ["center", "corner.br"] },
+      "moving": "corner.br",
+      "layers": "top",
+      "caption": "Fold the next layer down too, a little short of the first: the head."
+    },
+    {
+      "fold": "mountain",
+      "line": { "through": { "along": ["center", "corner.bl", 0.4] }, "perpendicular": ["center", "corner.bl"] },
+      "moving": "mid.bottom",
+      "layers": "all",
+      "caption": "Fold the right side behind."
+    },
+    {
+      "fold": "mountain",
+      "line": { "through": { "along": ["center", "corner.tr", 0.4] }, "perpendicular": ["center", "corner.tr"] },
+      "moving": "mid.right",
+      "layers": "all",
+      "caption": "Fold the left side behind, and the cicada is done."
+    }
+  ]
+}

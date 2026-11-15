@@ -5,8 +5,26 @@
   "source": "Traditional (orizuru), folded from a square in the order of docs/study/04-models-in-steps.md, section 6, in our own words and our own geometry.",
   "paper": {
     "shape": "square",
-    "front": "colour",
-    "back": "white"
+    "front": "white",
+    "back": "colour"
+  },
+  "library": {
+    "kind": "animal",
+    "base": "bird",
+    "moves": [
+      "fold",
+      "unfold",
+      "reverse",
+      "petal",
+      "collapse"
+    ],
+    "steps": 25,
+    "difficulty": "complex",
+    "traditional": true,
+    "references": [
+      "https://origami.guide/animals/birds/traditional-origami-crane/",
+      "https://en.wikipedia.org/wiki/Orizuru"
+    ]
   },
   "steps": [
     {
@@ -34,7 +52,7 @@
         }
       },
       "hold": 300,
-      "caption": "Lay the square coloured side up and turn it so a corner points up."
+      "caption": "Lay the square white side up, so the colour ends outside, and turn it so a corner points up."
     },
     {
       "id": "preliminaryBase",

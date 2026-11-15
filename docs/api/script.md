@@ -38,6 +38,7 @@ The scripts the package ships are in `models/` at its root (`orkami/models/*.ork
 | `name`, `title`, `source` | optional strings | `name` becomes the model's `name`; `title` and `source` (where the model comes from, in our own words) go to `model.extra['orkami:script']`. |
 | `paper` | optional | `shape`: `square` (the default) or `w:h`, the sheet's width to height, `compile`'s `size` being the width. `front`, `back`: what each side of the sheet is (the colour roles a page gives them; front is the side up at the start). Kept in `model.extra['orkami:script'].paper`. |
 | `landmarks` | optional | named points, resolved where they are used (see Points). A built-in name may not be reused. |
+| `library` | optional; required for a script in `models/` | the model's catalogue entry (doc 14, [`docs/library.md`](../library.md)): `kind` (`animal`, `flower`, `object`, `base`), `base` (`square`, `triangle`, or a base: `preliminary`, `waterbomb`, `kite`, `bird`, `frog`, `fish`), `moves` (the step kinds used, view steps left out, in this page's order), `steps` (their count), `difficulty` (`easy`, `intermediate`, `complex`, from the steps and moves: `difficultyOf`), `traditional` (`true`, or `false` with the designer's written `permission` named), `references` (https URLs the step order was checked against). Closed like every object here; `catalogueEntry` checks it against the steps. |
 | `steps` | required | at least one step. |
 
 Every object in a script is closed: an unknown key anywhere (the script, `paper`, a step, an

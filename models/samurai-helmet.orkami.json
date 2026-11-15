@@ -1,0 +1,90 @@
+{
+  "orkami": 1,
+  "name": "samuraiHelmet",
+  "title": "The samurai helmet (kabuto)",
+  "source": "Traditional (kabuto): a helmet with two horns and a turned-up brim, from a square folded on its diagonal. Step order checked against the references; geometry and wording our own.",
+  "paper": { "shape": "square", "front": "white", "back": "colour" },
+  "library": {
+    "kind": "object",
+    "base": "triangle",
+    "moves": ["fold"],
+    "steps": 11,
+    "difficulty": "intermediate",
+    "traditional": true,
+    "references": [
+      "https://www.giladorigami.com/origami-database/Samurai+helmet+Traditional",
+      "https://www.origamiheaven.com/historyofcicadas.htm"
+    ]
+  },
+  "steps": [
+    {
+      "rotate": -45,
+      "caption": "Start with the square on its corner, the white side up."
+    },
+    {
+      "fold": "valley",
+      "line": { "to": ["corner.tl", "corner.br"] },
+      "caption": "Fold the top corner down to the bottom corner: a triangle, its fold along the top."
+    },
+    {
+      "fold": "valley",
+      "line": { "to": ["corner.tr", "corner.br"] },
+      "layers": "all",
+      "caption": "Fold the right corner down to the bottom point."
+    },
+    {
+      "fold": "valley",
+      "line": { "to": ["corner.bl", "corner.br"] },
+      "layers": "all",
+      "caption": "Fold the left corner down to the bottom point too: a diamond."
+    },
+    {
+      "fold": "valley",
+      "line": { "to": ["corner.tr", "center"] },
+      "moving": { "along": ["corner.br", "mid.right", 0.2] },
+      "layers": 2,
+      "caption": "Fold the point of the right flap back up to the top point."
+    },
+    {
+      "fold": "valley",
+      "line": { "to": ["corner.bl", "center"] },
+      "moving": { "along": ["corner.br", "mid.bottom", 0.2] },
+      "layers": 2,
+      "caption": "Fold the point of the left flap up to the top point as well."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": [{ "mid": ["center", "corner.br"] }, { "along": ["center", "mid.right", 0.3] }] },
+      "moving": { "along": ["center", "corner.br", 0.1] },
+      "layers": 2,
+      "caption": "Fold the tip of the right flap out on a slant, past the edge: a horn."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": [{ "mid": ["center", "corner.br"] }, { "along": ["center", "mid.bottom", 0.3] }] },
+      "moving": { "along": ["center", "corner.br", 0.1] },
+      "layers": 2,
+      "caption": "Fold the tip of the left flap out the same way: the other horn."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": { "along": ["corner.br", "center", 0.2] }, "perpendicular": ["center", "corner.br"] },
+      "moving": "corner.tl",
+      "layers": "top",
+      "caption": "Fold the front layer of the bottom point up."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": { "along": ["corner.br", "center", 0.4] }, "perpendicular": ["center", "corner.br"] },
+      "moving": { "along": ["corner.br", "center", 0.3] },
+      "layers": 2,
+      "caption": "Fold it up once more along the bottom of the helmet: the brim."
+    },
+    {
+      "fold": "mountain",
+      "line": { "through": { "along": ["corner.br", "center", 0.4] }, "perpendicular": ["center", "corner.br"] },
+      "moving": "corner.br",
+      "caption": "Fold the last bottom point up behind, and the helmet is done."
+    }
+  ]
+}

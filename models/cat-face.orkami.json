@@ -1,0 +1,66 @@
+{
+  "orkami": 1,
+  "name": "catFace",
+  "title": "The cat face",
+  "source": "Traditional: a cat's face from a square folded on its diagonal, the two side corners turned up past the top as pointed ears and the top folded down. Step order checked against the references; geometry and wording our own.",
+  "paper": { "shape": "square", "front": "white", "back": "colour" },
+  "library": {
+    "kind": "animal",
+    "base": "triangle",
+    "moves": ["fold", "unfold"],
+    "steps": 8,
+    "difficulty": "easy",
+    "traditional": true,
+    "references": [
+      "https://origami.guide/?p=3680",
+      "https://www.giladorigami.com/origami-database/Cat+face+Traditional"
+    ]
+  },
+  "steps": [
+    {
+      "rotate": 135,
+      "caption": "Start with the square on its corner, the white side up."
+    },
+    {
+      "fold": "valley",
+      "line": { "to": ["corner.tl", "corner.br"] },
+      "caption": "Fold the bottom corner up to the top corner: a triangle, its fold along the bottom."
+    },
+    {
+      "id": "halve",
+      "fold": "valley",
+      "line": { "to": ["corner.tr", "corner.bl"] },
+      "layers": "all",
+      "caption": "Fold the triangle in half, the left corner onto the right."
+    },
+    {
+      "unfold": "halve",
+      "caption": "Unfold it again: a crease marks the middle."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": { "along": ["center", "corner.bl", 0.05] }, "angle": 37, "from": ["center", "corner.bl"] },
+      "moving": "corner.bl",
+      "layers": "all",
+      "caption": "Fold the right corner up on a slant, so its point stands out past the side: an ear."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": { "along": ["center", "corner.tr", 0.05] }, "angle": -37, "from": ["center", "corner.tr"] },
+      "moving": "corner.tr",
+      "layers": "all",
+      "caption": "Fold the left corner up the same way: the other ear."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": { "along": ["corner.br", "center", 0.3] }, "perpendicular": ["center", "corner.br"] },
+      "moving": "corner.br",
+      "layers": 2,
+      "caption": "Fold the top point down between the ears, both layers together."
+    },
+    {
+      "turnOver": true,
+      "caption": "Turn the cat over: the face, its chin at the bottom."
+    }
+  ]
+}

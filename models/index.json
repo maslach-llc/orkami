@@ -1,0 +1,204 @@
+{
+  "orkami": 1,
+  "models": [
+    {
+      "name": "preliminaryKite",
+      "title": "Preliminary base with kite folds",
+      "file": "models/preliminary-kite.orkami.json",
+      "kind": "base",
+      "base": "preliminary",
+      "moves": [
+        "fold",
+        "collapse"
+      ],
+      "steps": 3,
+      "difficulty": "easy",
+      "traditional": true,
+      "references": [
+        "https://origami.guide/animals/birds/traditional-origami-crane/"
+      ]
+    },
+    {
+      "name": "tulip",
+      "title": "The tulip (flat)",
+      "file": "models/tulip.orkami.json",
+      "kind": "flower",
+      "base": "triangle",
+      "moves": [
+        "fold"
+      ],
+      "steps": 5,
+      "difficulty": "easy",
+      "traditional": true,
+      "references": [
+        "https://www.giladorigami.com/origami-database/Tulip+Traditional"
+      ]
+    },
+    {
+      "name": "cup",
+      "title": "The drinking cup",
+      "file": "models/cup.orkami.json",
+      "kind": "object",
+      "base": "triangle",
+      "moves": [
+        "fold"
+      ],
+      "steps": 7,
+      "difficulty": "easy",
+      "traditional": true,
+      "references": [
+        "https://origami.guide/traditional-origami/origami-drinking-cup/",
+        "https://origamiheaven.com/historyofthepapercup.htm"
+      ]
+    },
+    {
+      "name": "dogFace",
+      "title": "The dog face",
+      "file": "models/dog-face.orkami.json",
+      "kind": "animal",
+      "base": "triangle",
+      "moves": [
+        "fold",
+        "unfold"
+      ],
+      "steps": 7,
+      "difficulty": "easy",
+      "traditional": true,
+      "references": [
+        "https://origami.guide/?p=6694"
+      ]
+    },
+    {
+      "name": "catFace",
+      "title": "The cat face",
+      "file": "models/cat-face.orkami.json",
+      "kind": "animal",
+      "base": "triangle",
+      "moves": [
+        "fold",
+        "unfold"
+      ],
+      "steps": 8,
+      "difficulty": "easy",
+      "traditional": true,
+      "references": [
+        "https://origami.guide/?p=3680",
+        "https://www.giladorigami.com/origami-database/Cat+face+Traditional"
+      ]
+    },
+    {
+      "name": "foxFace",
+      "title": "The fox face",
+      "file": "models/fox-face.orkami.json",
+      "kind": "animal",
+      "base": "triangle",
+      "moves": [
+        "fold",
+        "unfold"
+      ],
+      "steps": 9,
+      "difficulty": "easy",
+      "traditional": true,
+      "references": [
+        "https://origamiheaven.com/historyofthefoxface.htm",
+        "https://www.giladorigami.com/origami-database/Fox+head+Traditional"
+      ]
+    },
+    {
+      "name": "cicada",
+      "title": "The cicada",
+      "file": "models/cicada.orkami.json",
+      "kind": "animal",
+      "base": "triangle",
+      "moves": [
+        "fold"
+      ],
+      "steps": 10,
+      "difficulty": "easy",
+      "traditional": true,
+      "references": [
+        "https://www.giladorigami.com/origami-database/Cicada+Traditional",
+        "https://www.origamiheaven.com/historyofcicadas.htm"
+      ]
+    },
+    {
+      "name": "swan",
+      "title": "The swan",
+      "file": "models/swan.orkami.json",
+      "kind": "animal",
+      "base": "kite",
+      "moves": [
+        "fold",
+        "reverse",
+        "collapse"
+      ],
+      "steps": 8,
+      "difficulty": "intermediate",
+      "traditional": true,
+      "references": [
+        "https://origami.guide/?p=5062",
+        "https://origamiheaven.com/historyofthesimpleswan.htm"
+      ]
+    },
+    {
+      "name": "samuraiHelmet",
+      "title": "The samurai helmet (kabuto)",
+      "file": "models/samurai-helmet.orkami.json",
+      "kind": "object",
+      "base": "triangle",
+      "moves": [
+        "fold"
+      ],
+      "steps": 11,
+      "difficulty": "intermediate",
+      "traditional": true,
+      "references": [
+        "https://www.giladorigami.com/origami-database/Samurai+helmet+Traditional",
+        "https://www.origamiheaven.com/historyofcicadas.htm"
+      ]
+    },
+    {
+      "name": "flappingBird",
+      "title": "The flapping bird",
+      "file": "models/flapping-bird.orkami.json",
+      "kind": "animal",
+      "base": "bird",
+      "moves": [
+        "fold",
+        "unfold",
+        "reverse",
+        "petal",
+        "collapse"
+      ],
+      "steps": 21,
+      "difficulty": "complex",
+      "traditional": true,
+      "references": [
+        "https://origami.guide/origami-animals/origami-birds/origami-flapping-bird/",
+        "https://origamiheaven.com/historyoftheflappingbird.htm",
+        "https://en.wikipedia.org/wiki/Action_origami"
+      ]
+    },
+    {
+      "name": "crane",
+      "title": "The traditional crane",
+      "file": "models/crane.orkami.json",
+      "kind": "animal",
+      "base": "bird",
+      "moves": [
+        "fold",
+        "unfold",
+        "reverse",
+        "petal",
+        "collapse"
+      ],
+      "steps": 25,
+      "difficulty": "complex",
+      "traditional": true,
+      "references": [
+        "https://origami.guide/animals/birds/traditional-origami-crane/",
+        "https://en.wikipedia.org/wiki/Orizuru"
+      ]
+    }
+  ]
+}

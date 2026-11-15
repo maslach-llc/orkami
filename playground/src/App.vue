@@ -1,8 +1,9 @@
 <script setup lang="ts">
-// Hash tabs, no router: #folds, #sequence, #models, #script, #moves, #page, #word, #look, #loader.
+// Hash tabs, no router: #folds, #sequence, #library, #models, #script, #moves, #page, #word, #look, #loader.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import FoldsPage from './pages/FoldsPage.vue'
 import SequencePage from './pages/SequencePage.vue'
+import LibraryPage from './pages/LibraryPage.vue'
 import ModelsPage from './pages/ModelsPage.vue'
 import ScriptPage from './pages/ScriptPage.vue'
 import MovesPage from './pages/MovesPage.vue'
@@ -11,9 +12,9 @@ import WordPage from './pages/WordPage.vue'
 import LookPage from './pages/LookPage.vue'
 import LoaderPage from './pages/LoaderPage.vue'
 
-const PAGES = { folds: FoldsPage, sequence: SequencePage, models: ModelsPage, script: ScriptPage, moves: MovesPage, page: PagePage, word: WordPage, look: LookPage, loader: LoaderPage } as const
+const PAGES = { folds: FoldsPage, sequence: SequencePage, library: LibraryPage, models: ModelsPage, script: ScriptPage, moves: MovesPage, page: PagePage, word: WordPage, look: LookPage, loader: LoaderPage } as const
 type Key = keyof typeof PAGES
-const LABELS: Record<Key, string> = { folds: 'Folds', sequence: 'Sequence', models: 'Models', script: 'Script', moves: 'Moves', page: 'Page', word: 'Word', look: 'Look', loader: 'Loader' }
+const LABELS: Record<Key, string> = { folds: 'Folds', sequence: 'Sequence', library: 'Library', models: 'Models', script: 'Script', moves: 'Moves', page: 'Page', word: 'Word', look: 'Look', loader: 'Loader' }
 
 // A tab may carry options after a `?` (#models?model=crane)
 const read = (): Key => { const k = location.hash.slice(1).split('?')[0]!; return k in PAGES ? k as Key : 'folds' }

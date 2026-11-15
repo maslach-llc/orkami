@@ -90,18 +90,36 @@ await s.play(handle)                 // lit, shadowed, landing flat
 | `waterbomb` | the base: diagonals valley, midlines mountain (seen from the side that faces you), closed by a solver | square |
 | `preliminary` | the base: midlines valley, diagonals mountain (seen from the side that faces you), closed by a solver | square |
 
-Models folded in steps are written as scripts of moves (`docs/api/script.md`): the library has
-the preliminary base with kite folds and the traditional crane, 25 steps from the square to the
-bird (`models.crane`, drawn by the WebGL driver; `docs/models/crane.md`).
-
 A fold built for a rectangle it does not suit still folds honestly; the two bases refuse a
 rectangle, since their pattern cannot close on one. The wordmark glyphs (`wordFold`, `wordSvg`)
 are letters built as folds.
 
+## The library
+
+Models folded in steps are written as scripts of moves (`docs/api/script.md`), and the library
+is ten traditional models folded from a square, every frame one real paper can make: the tulip,
+the cup, the dog, cat and fox faces, the cicada, the swan, the samurai helmet, the flapping bird
+and the crane, 25 steps from the square to the bird (`docs/models/crane.md`). `library()` is the
+catalogue; [`docs/library.md`](docs/library.md) has the table, how to add a model and the rights
+rule. The playground's Library page (`#library`) folds each one up from the square and back.
+
+<p>
+  <img src="docs/img/library/crane.svg" width="160" height="160" alt="The crane, folded">
+  <img src="docs/img/library/swan.svg" width="160" height="160" alt="The swan, folded">
+  <img src="docs/img/library/foxFace.svg" width="160" height="160" alt="The fox face, folded">
+</p>
+
+```ts
+import { library } from 'orkami'
+const swan = library().find(e => e.name === 'swan')!
+const m = swan.model(240)            // compiled on demand, kept per size
+```
+
 ## Look at it
 
 The playground shows every named fold at three shapes, a fold under a `t` slider with its crease
-angles, a mock page folded block by block, the wordmark in both drivers, and the house-look check:
+angles, the library of models (`#library`), a mock page folded block by block, the wordmark in
+both drivers, and the house-look check:
 
 ```bash
 npm install
@@ -127,7 +145,8 @@ line in `docs/api/core.md`, in the same commit.
 npm run verify        # typecheck, tests, build, release check
 ```
 
-Node 24 or newer (the tests are TypeScript run by `node --test`).
+Node 24 or newer (the tests are TypeScript run by `node --test`). Adding a model to the library
+is in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Who wrote this
 

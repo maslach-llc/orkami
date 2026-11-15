@@ -92,3 +92,24 @@ before encoding it, and records that source in the model's entry.
 Out of the first library for the engine's reasons, not the rights': any model with a sink (study 01,
 3.11), with a cut (kirigami: the model is uncut paper, D2 rules out `C` edges), or that is a
 modular of several sheets.
+
+## Doc 14 (2026-11-15): the first library as built
+
+Doc 14 encoded the table above in its order where the engine folds the model and a source marks
+it traditional, and added traditional models of the same family, folded from a triangle, that the
+first table did not list (the dog, cat and fox faces, the cicada, the samurai helmet, the flat
+tulip). Every source below was read on 2026-11-15; only facts were taken. The catalogue, each
+model's references and the reasons for what is left out are in `docs/library.md`.
+
+| model | verdict now | traditional mark |
+|---|---|---|
+| fox face | in (`foxFace`) | https://origamiheaven.com/historyofthefoxface.htm (1878 on, no originator); https://www.giladorigami.com/origami-database/Fox+head+Traditional |
+| cup | in (`cup`) | https://origami.guide/traditional-origami/origami-drinking-cup/ (Copyright: Traditional); https://origamiheaven.com/historyofthepapercup.htm |
+| swan | in (`swan`): the narrowed kite folded in half, neck and head by inside reverse folds | https://origami.guide/?p=5062 (Traditional); https://origamiheaven.com/historyofthesimpleswan.htm (Honda 1944, no originator; a 1968 credit to Temko called a likely misunderstanding) |
+| fish | later: the fish base needs a rabbit ear on each half from the same side, and the second moves the root face | https://origami.guide/?p=1409 marks the fish base Traditional; no single simple fish pinned to a source |
+| flapping bird | in (`flappingBird`): the bird base, neck and tail reversed unnarrowed | https://origami.guide/origami-animals/origami-birds/origami-flapping-bird/; https://origamiheaven.com/historyoftheflappingbird.htm (1883, 1885, origin a mystery) |
+| crane | in (`crane`, doc 13) | as above |
+| frog | later: the frog base squashes all four flaps, and one holds the root face | https://www.giladorigami.com/origami-database/Frog+Traditional; https://origami.guide/?p=2310 (the frog base) |
+| lily | later: the frog base, as above | https://www.origamiheaven.com/historyofthelily.htm (1878 on, no designer) |
+| paper boat, tulip (waterbomb), jumping frog | unchanged: later or out, for the reasons above | |
+| penguin | out: every version found is credited (https://origamiheaven.com/historyofthefishbasepenguin.htm gives the fish-base penguin to Isao Honda) | |

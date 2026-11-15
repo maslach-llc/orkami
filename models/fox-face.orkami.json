@@ -1,0 +1,71 @@
+{
+  "orkami": 1,
+  "name": "foxFace",
+  "title": "The fox face",
+  "source": "Traditional: a fox's face from a square folded on its diagonal, the two side corners brought down and turned back up as ears. Step order checked against the references; geometry and wording our own.",
+  "paper": { "shape": "square", "front": "white", "back": "colour" },
+  "library": {
+    "kind": "animal",
+    "base": "triangle",
+    "moves": ["fold", "unfold"],
+    "steps": 9,
+    "difficulty": "easy",
+    "traditional": true,
+    "references": [
+      "https://origamiheaven.com/historyofthefoxface.htm",
+      "https://www.giladorigami.com/origami-database/Fox+head+Traditional"
+    ]
+  },
+  "steps": [
+    {
+      "rotate": -45,
+      "caption": "Start with the square on its corner, the white side up."
+    },
+    {
+      "fold": "valley",
+      "line": { "to": ["corner.tl", "corner.br"] },
+      "caption": "Fold the top corner down to the bottom corner: a triangle, its fold along the top."
+    },
+    {
+      "id": "halve",
+      "fold": "valley",
+      "line": { "to": ["corner.bl", "corner.tr"] },
+      "layers": "all",
+      "caption": "Fold the triangle in half, the left corner onto the right."
+    },
+    {
+      "unfold": "halve",
+      "caption": "Unfold it again: a crease marks the middle."
+    },
+    {
+      "fold": "valley",
+      "line": { "to": ["corner.tr", "corner.br"] },
+      "layers": "all",
+      "caption": "Fold the right corner down to the bottom point."
+    },
+    {
+      "fold": "valley",
+      "line": { "to": ["corner.bl", "corner.br"] },
+      "layers": "all",
+      "caption": "Fold the left corner down to the bottom point too: a diamond."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": [{ "along": ["center", "corner.br", 0.35] }, "mid.right"] },
+      "moving": "corner.tr",
+      "layers": 2,
+      "caption": "Fold the right flap back up on a slant from the middle crease, so its point stands above the top edge: an ear."
+    },
+    {
+      "fold": "valley",
+      "line": { "through": [{ "along": ["center", "corner.br", 0.35] }, "mid.bottom"] },
+      "moving": "corner.bl",
+      "layers": 2,
+      "caption": "Fold the left flap up the same way: the other ear."
+    },
+    {
+      "turnOver": true,
+      "caption": "Turn the fox over: the face, its pointed snout at the bottom."
+    }
+  ]
+}
