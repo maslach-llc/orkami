@@ -29,8 +29,9 @@ import {
 } from 'three'
 import type { Fold } from '../core/fold.ts'
 import type { Loop } from '../core/loop.ts'
-import { modelTime, type Model } from '../core/model.ts'
-import { pose } from '../core/pose.ts'
+import { modelPose, modelTime, type Model } from '../core/model.ts'
+import { pose, type Pose } from '../core/pose.ts'
+import { hingeTree } from '../core/tree.ts'
 import { together, type Schedule } from '../core/schedule.ts'
 import { penumbra, shadowAt, style as makeStyle, type Style, type StyleOverrides } from '../core/style.ts'
 import { contactMaterial, contactUniforms } from './contact.ts'
@@ -133,14 +134,25 @@ export const distanceFor = (w: number) => Math.max(1000, 2.2 * w)
  * plus the shadow's drift under the light and its blur at the highest lift. From the core's poses; nothing guessed.
  */
 export function bleedFor(fold: Fold, { schedule = fold.schedule ?? together(fold), perspective, samples = 24, style }: { schedule?: Schedule; perspective?: number; samples?: number; style?: Style | StyleOverrides } = {}): [number, number] {
+  return bleedOf(fold, Array.from({ length: samples + 1 }, (_, i) => pose(fold, i / samples, schedule)), perspective, style)
+}
+
+/** `bleedFor` for a model (D19): its poses at `samples` points through every step, from the flat sheet to the finished model. */
+export function bleedForModel(m: Model, { perspective, samples = 8, style }: { perspective?: number; samples?: number; style?: Style | StyleOverrides } = {}): [number, number] {
+  const tree = hingeTree(m)
+  const poses: Pose[] = [modelPose(m, 0, tree)]
+  for (let k = 0; k < m.steps.length; k++) for (let i = 1; i <= samples; i++) poses.push(modelPose(m, k + i / samples, tree))
+  return bleedOf(m, poses, perspective, style)
+}
+
+function bleedOf(fold: Fold, poses: Pose[], perspective: number | undefined, style: Style | StyleOverrides | undefined): [number, number] {
   const W = fold.sheet.width, H = fold.sheet.height
   const s = makeStyle(style as StyleOverrides | undefined)
   const d = perspective ?? distanceFor(W)
   const [lx, ly, lz] = s.light.direction
   const cx = W / 2, cy = H / 2
   let mx = 0, my = 0, top = 0
-  for (let i = 0; i <= samples; i++) {
-    const p = pose(fold, i / samples, schedule)
+  for (const p of poses) {
     for (const f of fold.faces) {
       if (f.page) continue
       for (const [x, y, z] of p.faces[f.id]!.pts) {

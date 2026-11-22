@@ -186,6 +186,14 @@ Each move takes a model and a keyframe `atStep`, writes one `Step` and returns a
 - `fromFOLD(toFOLD(fold))` equals `fold` for every named fold.
 - `modelToFOLD(m)`: a model as `file_classes: ["diagrams"]`: the pattern as the `creasePattern` key frame (as `toFOLD`), then one `foldedForm` 3D frame per step end, frame k's `frame_parent` k - 1 with `frame_inherit: true`, carrying that keyframe's `vertices_coords`, `edges_assignment`, `edges_foldAngle` (degrees) and `faceOrders` (from the stack's `over`), the step's caption as `frame_title` (its name when it has none; the name then under `frame_orkami:name`), its `hold` and `view` under `frame_orkami:hold` and `frame_orkami:view`, its moves under `frame_orkami:moves` (radians), `frame_orkami:duration`, `frame_orkami:schedule`, and a step's `solve`, `relax` and `lead` under `frame_orkami:solve`, `frame_orkami:relax` and `frame_orkami:lead`, and its waypoint under `frame_orkami:via` (`{ moves, at?, solve?, relax? }`).
 - `modelFromFOLD(json, { root? })`: the pattern by `fromFOLD`, then one step per `foldedForm` frame along the chain of `frame_parent`s; a frame without `frame_orkami:moves` (a file from elsewhere) moves the creases whose `edges_foldAngle` differs from its parent's. Rebuilt with `model()`, so it is checked the same way. `modelFromFOLD(modelToFOLD(m))` has `m`'s steps (their waypoints, captions, holds and views too), keyframes and layers.
+- Reading a model from FOLD builds it again (`model()` replays the closure solver: about a second for the crane). To load a model fast, bake it (`load.ts`, below).
+
+## load.ts: baked models (doc 15, D24)
+
+- `bakeModel(m)`: a model as plain data, `BakedModel` `{ orkami: 'model', version, name?, model }`, `model` everything `model()` resolved (every step's duration, its `closure` with the tabled path, its waypoint's `parts`, every keyframe's `keys` and `stacks`). `JSON.stringify` it to write the file. Throws on a schedule with an easing function, which a file cannot carry.
+- `loadModel(json)`: the model back from its baked form, as text or parsed JSON: the header checked (`BAKE_VERSION` or earlier), the pattern validated, the steps, keyframes, layer orders and closure tables checked against each other and the pattern; nothing is solved, so every pose at every s is the built model's. The crane (722 KB, 71 KB gzipped) loads in about 30 ms cold in Node, under 10 warm (the test asks under 50).
+- `npm run build` bakes every model of the library at 240 px into `dist/models/<kebab-name>.json` (`scripts/bake.ts`, also `npm run bake`), with `dist/models/index.json` listing them; the package exports them as `orkami/models/<kebab-name>.json` (`orkami/models/crane.json`, `orkami/models/fox-face.json`). The scripts stay at `orkami/models/<name>.orkami.json`.
+- `CLOSURE_TABLE_ROWS` (model.ts): the rows of a step's closure table, 65.
 
 ## folds/: the named folds (D7)
 

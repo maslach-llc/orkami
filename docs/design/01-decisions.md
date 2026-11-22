@@ -805,3 +805,30 @@ eighth of every step, the same layers at every keyframe). Six things the draft l
   later fold whose line runs along a crease made that way folds on it (`flatFold` with no cut).
   The root face stays on the page: a fold that would move it whole is refused, as `throughFold`
   refuses it (the first fold on the flat sheet is free, since it cuts the root).
+
+## D24 (doc 15, 2026-11-22). A model is baked to load; each model on a page has its own canvas, freed at the landing
+
+**Decision.** A page never folds a library model: `npm run build` bakes each one (`bakeModel`,
+`src/core/load.ts`) into `dist/models/<name>.json`, the model as `model()` resolved it (every
+step's duration, closure table and waypoint parts, every keyframe's angles and layer order), and
+`loadModel` reads it back, checking it and solving nothing. On the WebGL driver a model plays in
+`<FoldModel3D>`, one canvas per model that exists only while it plays: landing flat it fades out
+over the flat fallback (the printed picture) and its context is freed, as `<Unfold3D>` (D16). A
+picture prints on a model as on a fold (D17): each plain front carries its part of it from the
+flat sheet, by its UVs in WebGL and by a sheet-sized paper wearing the picture in its rect in CSS.
+
+**Reason.** Building replays the closure solver over every step (measured on `develop` at
+`e84218b`, Node, size 240: the swan 1.6 s, the flapping bird 3.3 s, the crane 9.5 s), and reading
+a model from FOLD builds it again (the crane 0.97 s: the file carries the steps, not the solved
+paths). The baked crane is 722 KB of JSON (71 KB gzipped) and loads in about 30 ms cold, its poses
+the built crane's to the last bit, since JSON keeps every double. One canvas per model, freed at
+the landing, keeps the components independent of the page's layout: three models beside a WebGL
+wordmark hold at most four contexts for the seconds they play (Chromium keeps 16) and none after.
+Each model ticks its own frame and changes only rotations; the crane is 160 meshes.
+
+**Rules out.** A leaner baked form (angles rounded, the tables dropped and solved again on load):
+the table is the warm start every frame needs, and a rounded one would make the loaded crane a
+different crane from the tested one. One shared stage drawing several models: one canvas across
+boxes the page lays out (columns, a reflowing grid), with its own scissoring, for a saving that
+lasts only while they play. It stays the fallback, behind the same component, if the owner's
+60 fps check on the playground's Models page ("unfold into the picture") fails on a mid laptop.

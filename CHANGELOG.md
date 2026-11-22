@@ -5,7 +5,27 @@ versions follow [semantic versioning](https://semver.org/) (before 1.0, a minor 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-22
+
 ### Added
+
+- `<FoldModel3D>` (doc 15, D24), `orkami/vue`: a model on the WebGL driver, playing by default from
+  the finished model to the flat sheet, with three.js and the model loaded on the first play and
+  the canvas freed once the paper lands flat, the flat fallback (the printed picture, else plain
+  paper) left in its place; the flat fallback under reduced motion, without WebGL and without
+  JavaScript. `model` is a baked model (parsed or a URL), a `Model` or a library name.
+- A picture printed on a model (D17 on D19): `mountModel(el, model, { print })` on the CSS driver
+  (with `ready` and `printRect` on its handle) and `print` through `buildModel` and
+  `stage().model` on the WebGL driver; at s = 0 the faces join into the whole picture. `<FoldModel>`
+  takes `print` too.
+- Baked models (D24): `bakeModel` and `loadModel` (`src/core/load.ts`, `BAKE_VERSION`); `npm run
+  build` bakes every library model into `dist/models/<name>.json` (`scripts/bake.ts`, also `npm run
+  bake`), exported as `orkami/models/<name>.json`. The crane loads in about 30 ms cold (under 10 warm), where building it
+  takes seconds and reading its FOLD file about one. `<FoldModel>` accepts a baked model.
+- `bleedForModel(model)` (`orkami/three`): the canvas bleed a model needs through all its steps.
+- `CLOSURE_TABLE_ROWS`: the rows of a step's closure table.
+- The playground's Models page: a print switch (the sample picture, either driver) and "unfold into
+  the picture", the swan, the crane and the fox face unfolding at once on `<FoldModel3D>`.
 
 - The general closure (D20): `src/core/solve.ts`, Newton on the loop constraint of every interior
   vertex (the product of the rotations about its creases is the identity), with an exact Jacobian,
