@@ -19,6 +19,7 @@ import { treeCreases, type Crease, type CreaseId, type Face, type FaceId } from 
 import { shade } from '../core/light.ts'
 import { creasesMade, keyAt, modelPose, modelStack, modelTime, type Model } from '../core/model.ts'
 import { hingeAxis } from '../core/pose.ts'
+import { printRect, type ImagePrint, type Rect } from '../core/print.ts'
 import { slotTone, style as makeStyle, type Style, type StyleOverrides, type Tone } from '../core/style.ts'
 import { hingeTree } from '../core/tree.ts'
 import { grainUrl } from './driver.ts'
@@ -36,6 +37,8 @@ export interface ModelMountOptions {
   onFrame?: (s: number) => void
   /** The clock, ms; `performance.now` by default (a test passes a fake). */
   now?: () => number
+  /** A picture printed on the fronts in sheet coordinates (D17): each face carries the part of it that lies under the face on the flat sheet, so at s = 0 the faces join into the whole picture. Faces with a slot keep their tones. */
+  print?: ImagePrint
 }
 
 export interface ModelHandle {
@@ -53,6 +56,10 @@ export interface ModelHandle {
   stop(): void
   /** Removes everything the driver added and leaves the element as it was. */
   destroy(): void
+  /** Resolves once the print is decoded and placed; at once with no print. Rejects when the picture cannot be decoded. */
+  readonly ready: Promise<void>
+  /** Where the picture lies on the sheet (sheet px), the sheet itself until it has decoded; undefined with no print. */
+  readonly printRect: Rect | undefined
 }
 
 const SVG = 'http://www.w3.org/2000/svg'
@@ -127,6 +134,22 @@ export function mountModel(el: HTMLElement, model: Model, options: ModelMountOpt
   container.setAttribute('aria-hidden', 'true')
   container.style.perspective = px(P)
 
+  // The print (D17): every plain front's paper is the whole sheet in sheet px, so the picture is
+  // placed once on the sheet and each side's clip keeps the face's part of it
+  const image = options.print
+  const imageUrl = image ? `url("${image.image.replace(/"/g, '%22')}")` : ''
+  let rect: Rect | undefined = image ? printRect(model.sheet) : undefined
+  const printed: HTMLElement[] = []
+  const applyPrint = () => {
+    for (const paper of printed) {
+      paper.style.backgroundImage = `var(--ori-grain), ${imageUrl}`
+      paper.style.backgroundSize = `96px 96px, ${px(rect!.w)} ${px(rect!.h)}`
+      paper.style.backgroundPosition = `0px 0px, ${px(rect!.x)} ${px(rect!.y)}`
+      paper.style.backgroundRepeat = 'repeat, no-repeat'
+      paper.style.backgroundBlendMode = 'multiply, normal'
+    }
+  }
+
   // The hairlines a face carries: every crease on its edge, the tree's and the closing ones, each
   // drawn on both faces it parts so the side's clip keeps half the stroke on each and the two
   // halves meet as one line
@@ -154,9 +177,15 @@ export function mountModel(el: HTMLElement, model: Model, options: ModelMountOpt
     paper.style.top = px(-box.y)
     paper.style.width = px(W)
     paper.style.height = px(H)
-    const tone: Tone = back ? style.tones.back : slotTone(style, face.slot)
-    paper.style.backgroundImage = `var(--ori-grain), linear-gradient(${tone.top}, ${tone.bottom})`
-    paper.style.backgroundSize = '96px 96px, 100% 100%'
+    if (image && !back && !face.slot) {
+      // Printed: white paper under the picture (bare where a contained picture leaves it), as the WebGL driver's printed front
+      paper.style.backgroundColor = '#ffffff'
+      printed.push(paper)
+    } else {
+      const tone: Tone = back ? style.tones.back : slotTone(style, face.slot)
+      paper.style.backgroundImage = `var(--ori-grain), linear-gradient(${tone.top}, ${tone.bottom})`
+      paper.style.backgroundSize = '96px 96px, 100% 100%'
+    }
     side.append(paper)
     const edges = edgeCreases(face.id)
     if (edges.length) {
@@ -210,6 +239,24 @@ export function mountModel(el: HTMLElement, model: Model, options: ModelMountOpt
     drawn.push({ face, crease, flap, front, back, lines })
   }
   el.append(container)
+  applyPrint()
+
+  // The picture decoded before the paper moves: its natural size places it (cover, contain)
+  let destroyed = false
+  let ready: Promise<void> = Promise.resolve()
+  if (image) {
+    const img = doc.createElement('img')
+    img.decoding = 'async'
+    img.src = image.image
+    const decoded = typeof img.decode === 'function'
+      ? img.decode()
+      : new Promise<void>((resolve, reject) => { img.onload = () => resolve(); img.onerror = () => reject(new Error(`orkami: the print ${image.image} did not load`)) })
+    ready = decoded.then(() => {
+      if (destroyed) return
+      rect = printRect(model.sheet, { width: img.naturalWidth, height: img.naturalHeight }, image.fit, image.position)
+      applyPrint()
+    })
+  }
 
   // --- a frame: angles, layer steps, tones and the creases made so far, all from the core
   let s = 0
@@ -280,6 +327,7 @@ export function mountModel(el: HTMLElement, model: Model, options: ModelMountOpt
   }
 
   const destroy = () => {
+    destroyed = true
     cancel()
     container.remove()
     for (const name of new Set(hostProps)) el.style.removeProperty(name)
@@ -300,5 +348,7 @@ export function mountModel(el: HTMLElement, model: Model, options: ModelMountOpt
     play,
     stop: cancel,
     destroy,
+    ready,
+    get printRect() { return rect },
   }
 }

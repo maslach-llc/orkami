@@ -11,7 +11,7 @@ a crease it shares with its parent and never changes shape. Nothing scales, slid
 in place of folding; a fold that would tear the sheet is refused, not drawn.
 
 ```bash
-npm install github:maslach-llc/orkami#v0.2.0
+npm install github:maslach-llc/orkami#v0.3.0
 ```
 
 `vue` and `three` are optional peers: install them only for the entries that use them.
@@ -113,6 +113,22 @@ rule. The playground's Library page (`#library`) folds each one up from the squa
 import { library } from 'orkami'
 const swan = library().find(e => e.name === 'swan')!
 const m = swan.model(240)            // compiled on demand, kept per size
+```
+
+Compiling a model replays the solver (seconds for the crane), so the build bakes every library
+model into `orkami/models/<name>.json`, which `loadModel` reads in milliseconds. A baked model
+unfolds in WebGL into a picture printed on it, the canvas freed once it lies flat:
+
+```vue
+<script setup lang="ts">
+import { FoldModel3D } from 'orkami/vue'
+import crane from 'orkami/models/crane.json?url'
+</script>
+
+<template>
+  <!-- from the finished crane to the flat square, which lands as the picture -->
+  <FoldModel3D :model="crane" :print="{ image: '/art/crane.png' }" label="A crane unfolding" />
+</template>
 ```
 
 ## Look at it

@@ -1,6 +1,6 @@
 {
   "name": "orkami",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "description": "Origami for the web: a fold engine that lets blocks of a page unfold out of their background like real paper, with CSS and WebGL drivers and a Vue adapter.",
   "keywords": [
@@ -44,6 +44,7 @@
     },
     "./orkami.css": "./dist/orkami.css",
     "./models/*.orkami.json": "./models/*.orkami.json",
+    "./models/*.json": "./dist/models/*.json",
     "./package.json": "./package.json"
   },
   "files": [
@@ -64,14 +65,15 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --test 'test/*.test.ts'",
-    "build": "tsc -p tsconfig.build.json && node scripts/copy-vue.mjs",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-vue.mjs && node scripts/bake.ts",
     "prepare": "npm run build",
     "verify": "npm run typecheck && npm test && npm run build && npm run release-check",
     "play": "vite --config playground/vite.config.ts",
     "play:build": "vite build --config playground/vite.config.ts",
     "release-check": "node scripts/release-check.mjs",
     "models:fold": "node scripts/models-fold.ts",
-    "models": "node scripts/models.mjs"
+    "models": "node scripts/models.mjs",
+    "bake": "node scripts/bake.ts"
   },
   "devDependencies": {
     "@types/three": "0.186.0",

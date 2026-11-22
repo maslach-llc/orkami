@@ -6,11 +6,15 @@
 // The crease pattern beside it shows the creases made so far with the layer order of the nearest
 // rest state. The CSS driver draws a model through the Vue adapter's <FoldModel>; one it refuses
 // (`cssModelRefusal`: the crane) is drawn by the WebGL driver only, and the page says why. A view
-// step (turn over, rotate) turns the stage as the visitor's view (`viewAt`).
+// step (turn over, rotate) turns the stage as the visitor's view (`viewAt`). The print switch
+// prints the sample picture across the fronts on either driver (doc 15), so the flat sheet is the
+// whole picture. Below, "unfold into the picture" plays the library's <FoldModel3D> on the swan,
+// the crane and the fox face all at once, each from the finished model to the flat picture, its
+// canvas freed at the landing.
 import { computed, ref, shallowRef, watch } from 'vue'
 import { creasesMade, keyAt, keyFold, models, modelAngles, viewAt, captionAt, type Model, type NamedModel } from 'orkami'
 import { cssModelRefusal } from 'orkami/css'
-import { FoldModel } from 'orkami/vue'
+import { FoldModel, FoldModel3D } from 'orkami/vue'
 import CreasePattern from '../components/CreasePattern.vue'
 import Model3D from '../components/Model3D.vue'
 import { deg } from '../shared'
@@ -35,6 +39,22 @@ const n = computed(() => built.value.steps.length)
 const refusal = computed(() => cssModelRefusal(built.value))
 const want = ref<'css' | 'webgl'>('css')
 const driver = computed(() => refusal.value ? 'webgl' : want.value)
+const printOn = ref(false)
+const SAMPLE = { image: `${import.meta.env.BASE_URL}sample/print.svg` }
+const print = computed(() => printOn.value ? SAMPLE : undefined)
+
+// Three models at once on <FoldModel3D>, unfolding to the picture (doc 15)
+const TRIO = ['swan', 'crane', 'foxFace'] as const
+const trio = shallowRef<Model[] | null>(null)
+const trioBuilding = ref(false)
+const trioRun = ref(0)
+const trioDone = ref(0)
+const playTrio = () => {
+  trioDone.value = 0
+  if (trio.value) { trioRun.value++; return }
+  trioBuilding.value = true
+  setTimeout(() => { trio.value = TRIO.map(t => models[t](SIZE)); trioBuilding.value = false; trioRun.value++ }, 30)
+}
 
 type Player = { s: number; playing?: boolean; play: (to?: number) => Promise<void>; set: (s: number) => void }
 const fm = ref<Player | null>(null)
@@ -74,6 +94,7 @@ const caption = computed(() => captionAt(built.value, s.value))
       </label>
       <label>s <input v-model.number="scrub" type="range" min="0" :max="n" step="0.001" @input="onScrub"> <code>{{ s.toFixed(3) }}</code></label>
       <button type="button" :aria-pressed="slow" @click="slow = !slow">slow</button>
+      <button type="button" :aria-pressed="printOn" @click="printOn = !printOn">print</button>
       <button type="button" @click="foldUp">fold up</button>
       <button type="button" @click="unfold">unfold</button>
     </div>
@@ -82,8 +103,8 @@ const caption = computed(() => captionAt(built.value, s.value))
     <div v-else class="mod-body">
       <div class="mod-stage">
         <div class="mod-view" :style="{ transform: turn }">
-          <FoldModel v-if="driver === 'css'" ref="fm" :key="`css-${name}`" :model="built" :size="SIZE" :pace="slow ? 4 : 1" class="pg-card" />
-          <Model3D v-else ref="fm" :key="`gl-${name}`" :model="built" :pace="slow ? 4 : 1" />
+          <FoldModel v-if="driver === 'css'" ref="fm" :key="`css-${name}-${printOn}`" :model="built" :size="SIZE" :pace="slow ? 4 : 1" :print="print" class="pg-card" />
+          <Model3D v-else ref="fm" :key="`gl-${name}-${printOn}`" :model="built" :pace="slow ? 4 : 1" :print="print" />
         </div>
         <p class="mod-caption">{{ caption }}</p>
       </div>
@@ -105,6 +126,16 @@ const caption = computed(() => captionAt(built.value, s.value))
         </table>
       </div>
     </div>
+    <h2>Unfold into the picture</h2>
+    <p class="pg-muted">The swan, the crane and the fox face on <code>&lt;FoldModel3D&gt;</code> with the sample picture printed on them, all three at once: each plays from the finished model to the flat sheet, which lands as the picture with no seam; then the canvas fades out over the flat picture and is removed. Under reduced motion they show the flat picture.</p>
+    <div class="pg-row mod-controls">
+      <button type="button" :disabled="trioBuilding" @click="playTrio">{{ trio ? 'play again' : 'build and play' }}</button>
+      <span v-if="trioBuilding" class="pg-muted">building the swan, the crane and the fox face…</span>
+      <span v-else-if="trio" class="pg-muted">landed: {{ trioDone }} of 3</span>
+    </div>
+    <div v-if="trio" class="mod-trio">
+      <FoldModel3D v-for="(m, i) in trio" :key="`${TRIO[i]}-${trioRun}`" :model="m" :print="SAMPLE" :pace="slow ? 4 : 1" :delay="0" :label="`${TRIO[i]} unfolding into the picture`" class="mod-trio-item" @done="trioDone++" />
+    </div>
   </section>
 </template>
 
@@ -122,5 +153,7 @@ const caption = computed(() => captionAt(built.value, s.value))
 .mod-step-caption { font-size: 13px; margin: 2px 0 0; }
 .mod-steps button[aria-current='step'] { border-color: var(--pg-accent); }
 .mod-angles { border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+.mod-trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 32px; max-width: 760px; margin: 32px 0 64px; }
+.mod-trio-item { width: 100%; }
 .mod-angles th, .mod-angles td { text-align: left; padding: 2px 12px 2px 0; }
 </style>

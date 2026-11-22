@@ -2,10 +2,11 @@
 // A model folded in steps (D19) drawn by the WebGL driver: the stage's model, lit and shadowed,
 // with the same handle as the Vue adapter's <FoldModel> (s, play(to), set(s)) so the Models page
 // drives either. three.js loads on mount. Used for a model the CSS driver refuses (the crane).
+// `print` prints a picture across the fronts (D17), joining into it at the flat sheet.
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { Model } from 'orkami'
+import type { ImagePrint, Model } from 'orkami'
 
-const props = withDefaults(defineProps<{ model: Model; pace?: number; at?: number }>(), { pace: 1, at: 0 })
+const props = withDefaults(defineProps<{ model: Model; pace?: number; at?: number; print?: ImagePrint }>(), { pace: 1, at: 0, print: undefined })
 const canvas = ref<HTMLCanvasElement | null>(null)
 const failed = ref('')
 const s = ref(props.at)
@@ -26,7 +27,8 @@ async function build(at: number) {
     const bleed: [number, number] = [W * 0.6, H * 0.6]
     const stage = three.stage(canvas.value!, { width: W, height: H, bleed })
     stage.resize(W + 2 * bleed[0], H + 2 * bleed[1])
-    sm = stage.model(m, { at, pace: props.pace })
+    sm = stage.model(m, { at, pace: props.pace, ...(props.print ? { print: props.print } : {}) })
+    void sm.handle.ready.then(() => stage.render())
     disposeStage = () => stage.dispose()
     s.value = sm.s
   } catch (e) {
@@ -44,7 +46,7 @@ function set(v: number) { sm?.set(v); if (sm) s.value = sm.s }
 
 onMounted(() => { void build(props.at); raf = requestAnimationFrame(track) })
 onBeforeUnmount(() => { cancelAnimationFrame(raf); sm?.destroy(); disposeStage() })
-watch(() => [props.model, props.pace] as const, () => void build(s.value))
+watch(() => [props.model, props.pace, props.print] as const, () => void build(s.value))
 
 defineExpose({ s, playing, play, set })
 </script>

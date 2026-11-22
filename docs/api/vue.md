@@ -48,10 +48,18 @@ is flat and the fold is applied at hydration. A bound element must not clip (ork
 
 ## FoldModel.vue: a model folded in steps (D19)
 
-- `<FoldModel model="swan" :step="k" />`: `model` is a model of the library by name (`LIBRARY_NAMES`, or `preliminaryKite`), a `Model`, or a factory from the side; a `size` x `size` square of paper drawn by the CSS driver's `mountModel`, playing to `step` (an s: 0 the flat sheet, k the end of step k) whenever it changes, from wherever the paper is, at the steps' own pace: forward folds, backward unfolds.
-- Props: `model` (a `NamedModel`, a `Model`, or a factory from the side; `'preliminaryKite'`), `step` (unset: stays where `at` put it until `play()`), `at` (the s to mount at, 0), `size` (px, 240), `style` (`StyleOverrides`), `pace` (a multiplier on every step's duration, 1; the playground's slow toggle passes 4), `tag` (`'div'`). `model`, `size`, `style` and `pace` rebuild the paper at the current s.
+- `<FoldModel model="swan" :step="k" />`: `model` is a model of the library by name (`LIBRARY_NAMES`, or `preliminaryKite`), a baked model (`BakedModel`, read by `loadModel`; drawn at the size it was baked at), a `Model`, or a factory from the side; a `size` x `size` square of paper drawn by the CSS driver's `mountModel`, playing to `step` (an s: 0 the flat sheet, k the end of step k) whenever it changes, from wherever the paper is, at the steps' own pace: forward folds, backward unfolds.
+- Props: `model` (a `NamedModel`, a `Model`, or a factory from the side; `'preliminaryKite'`), `step` (unset: stays where `at` put it until `play()`), `at` (the s to mount at, 0), `size` (px, 240), `style` (`StyleOverrides`), `pace` (a multiplier on every step's duration, 1; the playground's slow toggle passes 4), `print` (an `ImagePrint`: the picture across the fronts, `mountModel`'s `print`), `tag` (`'div'`). `model`, `size`, `style`, `pace` and `print` rebuild the paper at the current s.
 - Emits `step` with s on every arrival, `done` when it arrives at the finished model.
 - Exposes `handle` (the `ModelHandle`), `s`, `playing`, `play(to?)` (to the end by default; resolves on arrival) and `set(s)` (no motion).
+
+## FoldModel3D.vue: a model unfolding in WebGL (doc 15)
+
+- `<FoldModel3D :model="crane" :print="{ image }" />`: a model on the WebGL driver (`stage().model`), built like `<Unfold3D>`. By default it plays from the finished model (s = `steps.length`) to the flat sheet (s = 0): the creature unfolds into a square, and with a `print` the square lands as the picture with no seam. A separate component rather than a `driver` prop on `<FoldModel>`: it has `<Unfold3D>`'s life (lazy three, a canvas only while it plays, a flat fallback), not `<FoldModel>`'s (paper always on the page, stepped by a prop).
+- `model`: a baked model (`orkami/models/<name>.json`) as parsed JSON or as a URL to fetch, read by `loadModel` in milliseconds; a `Model`; or a library model's name (`NamedModel`), folded in the page (seconds for the crane: bake it instead). Read once per value, on the first play.
+- Props: `print` (an `ImagePrint`; the play waits for it to load), `from` (the s to start at; the step count), `to` (the s to end at; 0), `duration` (ms for the whole play, linear in s; by default each step its own duration times `pace`), `pace` (1), `delay` (ms before an autoplay, 200), `autoplay` (true), `still` (the flat fallback with no motion; `play()` still plays), `palette` (the driver's `Palette` or `PaintFn`), `style`, `label` (the accessible name; empty hides it).
+- The box is square (`aspect-ratio: 1 / 1`) unless the page sizes it; the canvas lies over it with the bleed `bleedForModel` gives. Landing at s = 0 the canvas fades out over the flat fallback in 300 ms and the WebGL context is freed (D24); landing anywhere else the canvas stays, showing the paper there. The flat fallback is the `flat` slot, else an `<img>` of the print fitted as the paper lands it, else plain paper in the style's lit tone. Reduced motion, no WebGL, a model or picture that fails to load, and no JavaScript show it. three.js and the model load on the first play; the style's and palette's colors are resolved at the box then. The model's view steps (turn over, rotate) are not applied: the paper is drawn as it lies.
+- Emits `done` on arrival. Exposes `play(from?, to?)` (the props' by default; resolves on arrival), `show()` (flat, no motion), `playing`, `open`.
 
 ## loader.ts: the loader's timing
 
@@ -59,5 +67,5 @@ is flat and the fold is applied at hydration. A bound element must not clip (ork
 
 ## index.ts
 
-- `plugin` (also the default export): `app.use(plugin)` registers `v-unfold`, `<Unfold>`, `<Unfold3D>`, `<Word>`, `<Mark>`, `<FoldLoader>` and `<FoldModel>`.
-- Re-exports `vUnfold`, `foldFor`, `handlesOf`, `openWhenReady`, `unfoldOptions`, `useFold`, `Unfold`, `Unfold3D`, `Word`, `Mark`, `FoldLoader`, `FoldModel`, `loaderPlan` and the types above.
+- `plugin` (also the default export): `app.use(plugin)` registers `v-unfold`, `<Unfold>`, `<Unfold3D>`, `<Word>`, `<Mark>`, `<FoldLoader>`, `<FoldModel>` and `<FoldModel3D>`.
+- Re-exports `vUnfold`, `foldFor`, `handlesOf`, `openWhenReady`, `unfoldOptions`, `useFold`, `Unfold`, `Unfold3D`, `Word`, `Mark`, `FoldLoader`, `FoldModel`, `FoldModel3D`, `loaderPlan` and the types above.

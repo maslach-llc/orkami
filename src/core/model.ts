@@ -156,6 +156,8 @@ function closeHard(loops: VertexLoop[], angles: Record<CreaseId, number>, unknow
 const LEAD = 6
 /** The table's resolution: the unknowns are solved at this many even steps of progress when a model is built. */
 const TABLE = 64
+/** The rows of a step's closure table (`StepClosure.table`): one per 1 / 64 of the step, both ends included. */
+export const CLOSURE_TABLE_ROWS = TABLE + 1
 /** How near the general solver must end to a step's targets before they are taken exactly (radians: a flat fold is a singular point, where Newton closes the loop to the tolerance with the angle only to about its square root). */
 const END_TOL = 1e-4
 /** A table frame that moves any unknown further than this (radians) is solved again in `SUBSTEPS` steps. */
