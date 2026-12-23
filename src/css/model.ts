@@ -14,7 +14,7 @@
 // Why the angles are driven per frame and never by CSS transitions: a step that drives a
 // closure (the collapse) solves its coupled creases at every progress, which no per-crease
 // transition can follow, and a model has no single end state to aim at anyway.
-import type { Pt } from '../core/affine.ts'
+import { direction, type Pt } from '../core/affine.ts'
 import { treeCreases, type Crease, type CreaseId, type Face, type FaceId } from '../core/fold.ts'
 import { shade } from '../core/light.ts'
 import { creasesMade, keyAt, modelPose, modelStack, modelTime, type Model } from '../core/model.ts'
@@ -73,6 +73,46 @@ const bounds = (pts: Pt[]) => {
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }
 }
 
+/** How far a side's clip runs past a crease the paper does not have yet, sheet px: enough that two neighbours' antialiased edges both lie over solid paper. */
+const OVERLAP = 1
+
+/**
+ * The polygon with its marked edges (edge i runs from point i to the next) moved out by `by` and
+ * the rest left on their lines, then cut to the sheet (cut, not clamped: clamping a corner would
+ * taper the overlap away toward it). A corner sharp enough to throw its point far out is held to
+ * four times the distance.
+ */
+export function overlapPolygon(pts: Pt[], marked: boolean[], by: number, sheet: { width: number; height: number }): Pt[] {
+  if (!marked.some(Boolean)) return pts
+  const n = pts.length
+  const turn = Math.sign(pts.reduce((t, [x, y], i) => { const q = pts[(i + 1) % n]!; return t + x * q[1] - q[0] * y }, 0)) || 1
+  // Each edge as its unit direction, its outward normal and how far it moves
+  const edges = pts.map((p, i) => {
+    const d = direction(p, pts[(i + 1) % n]!)
+    return { d, out: [d[1] * turn, -d[0] * turn] as Pt, by: marked[i] ? by : 0 }
+  })
+  const moved = pts.map((p, i): Pt => {
+    const a = edges[(i + n - 1) % n]!, b = edges[i]!
+    if (!a.by && !b.by) return p
+    // The point on both moved lines: v with v . out = by for each
+    const det = a.out[0] * b.out[1] - a.out[1] * b.out[0]
+    let v: Pt = Math.abs(det) > 1e-6
+      ? [(a.by * b.out[1] - b.by * a.out[1]) / det, (b.by * a.out[0] - a.by * b.out[0]) / det]
+      : [a.out[0] * Math.max(a.by, b.by), a.out[1] * Math.max(a.by, b.by)]
+    const far = Math.hypot(v[0], v[1])
+    if (far > 4 * by) v = [v[0] * 4 * by / far, v[1] * 4 * by / far]
+    return [p[0] + v[0], p[1] + v[1]]
+  })
+  // Cut by the sheet's four sides in turn; `inside` is the distance in from the side
+  const cut = (poly: Pt[], inside: (p: Pt) => number): Pt[] => poly.flatMap((p, i) => {
+    const q = poly[(i + 1) % poly.length]!, a = inside(p), b = inside(q)
+    const out: Pt[] = a >= 0 ? [p] : []
+    if (a > 0 && b < 0 || a < 0 && b > 0) out.push([p[0] + (q[0] - p[0]) * a / (a - b), p[1] + (q[1] - p[1]) * a / (a - b)])
+    return out
+  })
+  return [(p: Pt) => p[0], (p: Pt) => sheet.width - p[0], (p: Pt) => p[1], (p: Pt) => sheet.height - p[1]].reduce(cut, moved)
+}
+
 /** One face as drawn: its flap (the container for the root), its two sides, and its crease hairlines by crease. */
 interface Drawn {
   face: Face
@@ -81,6 +121,12 @@ interface Drawn {
   front: HTMLElement
   back: HTMLElement
   lines: { id: CreaseId; el: Element }[]
+  /** The crease along each edge of the face, undefined on the sheet's own edge. */
+  along: (CreaseId | undefined)[]
+  /** The edges whose clip now runs past the crease, as a key. */
+  overlap: string
+  /** Clips both sides to the face with these edges moved out. */
+  clip: (marked: boolean[]) => void
 }
 
 /**
@@ -156,20 +202,24 @@ export function mountModel(el: HTMLElement, model: Model, options: ModelMountOpt
   const edgeCreases = (id: FaceId) => model.creases.filter(c => c.parent === id || c.child === id)
 
   /** A side: a box the size of the face's bounds clipped to it (driver.ts's sideFor, for the same Chromium compositor reason), the sheet-sized paper inside painted with the tone and the grain. */
-  const sideFor = (face: Face, back: boolean, lines: Drawn['lines']): HTMLElement => {
+  const sideFor = (face: Face, back: boolean, lines: Drawn['lines']): { side: HTMLElement; clip: (pts: Pt[]) => void } => {
     const side = doc.createElement('div')
     side.className = `ori-side ${back ? 'back' : 'front'}`
     side.dataset.face = face.id
     // The back is drawn mirrored and turned about the sheet's vertical midline by orkami.css
     const mirror = (p: Pt): Pt => back ? [W - p[0], p[1]] : p
-    const pts = face.pts.map(mirror)
-    const box = bounds(pts)
+    // The box holds the face with every edge moved out, since it clips too (overflow: hidden), on
+    // whole pixels: a box at a fraction rounds the paper and the picture on it apart by one
+    const out = bounds(overlapPolygon(face.pts, face.pts.map(() => true), OVERLAP, model.sheet).map(mirror))
+    const x = Math.floor(out.x + 1e-6), y = Math.floor(out.y + 1e-6)
+    const box = { x, y, w: Math.ceil(out.x + out.w - 1e-6) - x, h: Math.ceil(out.y + out.h - 1e-6) - y }
     const local = (p: Pt[]): Pt[] => p.map(([x, y]) => [x - box.x, y - box.y])
     side.style.left = px(box.x)
     side.style.top = px(box.y)
     side.style.width = px(box.w)
     side.style.height = px(box.h)
-    side.style.clipPath = polygon(local(pts))
+    const clip = (pts: Pt[]) => { side.style.clipPath = polygon(local(pts.map(mirror))) }
+    clip(face.pts)
     if (back) side.style.transformOrigin = `${px(W / 2 - box.x)} ${px(H / 2 - box.y)}`
     const paper = doc.createElement('div')
     paper.className = 'ori-face ori-print'
@@ -207,21 +257,34 @@ export function mountModel(el: HTMLElement, model: Model, options: ModelMountOpt
       }
       paper.append(svg)
     }
-    return side
+    return { side, clip }
   }
 
   // --- the paper, built once: the root's two sides in the container, a flap per other face
   // nested in its parent's flap
   const drawn: Drawn[] = []
+  // The crease an edge runs along: both its ends on the crease's segment
+  const on = (p: Pt, c: Crease) => {
+    const d = direction(c.a, c.b), l = Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1])
+    const x = p[0] - c.a[0], y = p[1] - c.a[1], t = x * d[0] + y * d[1]
+    return Math.abs(x * d[1] - y * d[0]) < 1e-3 && t > -1e-3 && t < l + 1e-3
+  }
   const flapEls = new Map<FaceId, HTMLElement>()
   for (const id of tree.order) {
     const face = model.faces.find(f => f.id === id)!
     if (face.page) continue
     const lines: Drawn['lines'] = []
-    const front = sideFor(face, false, lines), back = sideFor(face, true, lines)
+    const f = sideFor(face, false, lines), b = sideFor(face, true, lines)
+    const front = f.side, back = b.side
+    const own = edgeCreases(id)
+    const seams = {
+      along: face.pts.map((p, i) => own.find(c => on(p, c) && on(face.pts[(i + 1) % face.pts.length]!, c))?.id),
+      overlap: '',
+      clip: (marked: boolean[]) => { const pts = overlapPolygon(face.pts, marked, OVERLAP, model.sheet); f.clip(pts); b.clip(pts) },
+    }
     if (id === model.root) {
       container.append(front, back)
-      drawn.push({ face, crease: null, flap: null, front, back, lines })
+      drawn.push({ face, crease: null, flap: null, front, back, lines, ...seams })
       continue
     }
     const crease = creases.get(tree.hinge[id]!)!
@@ -236,7 +299,7 @@ export function mountModel(el: HTMLElement, model: Model, options: ModelMountOpt
     const parent = tree.parent[id]
     ;(parent != null && flapEls.get(parent) || container).append(flap)
     flapEls.set(id, flap)
-    drawn.push({ face, crease, flap, front, back, lines })
+    drawn.push({ face, crease, flap, front, back, lines, ...seams })
   }
   el.append(container)
   applyPrint()
@@ -261,6 +324,7 @@ export function mountModel(el: HTMLElement, model: Model, options: ModelMountOpt
   // --- a frame: angles, layer steps, tones and the creases made so far, all from the core
   let s = 0
   let shownKey = -1
+  let creased = new Set<CreaseId>()
   const draw = (at: number) => {
     s = Math.min(n, Math.max(0, at))
     const pose = modelPose(model, s, tree)
@@ -268,11 +332,18 @@ export function mountModel(el: HTMLElement, model: Model, options: ModelMountOpt
     const key = keyAt(model, s)
     const made = key === shownKey ? undefined : creasesMade(model, key)
     shownKey = key
+    if (made) creased = made
     for (const d of drawn) {
       if (d.flap && d.crease) {
         d.flap.style.setProperty('--ori-a', `${num((pose.angles[d.crease.id] ?? 0) * DEG)}deg`)
         d.flap.style.setProperty('--ori-step', String(stack.step[d.crease.id] ?? 0))
       }
+      // Two clipped faces meeting along a line each fade over the last pixel, and the page shows
+      // through as a hairline. Where the paper has no crease yet it is one flat piece, so there the
+      // two run over each other by a pixel of the same paper; a crease, once made, is a real line
+      const marked = d.along.map(id => id !== undefined && !creased.has(id) && Math.abs(pose.angles[id] ?? 0) < 1e-6)
+      const overlap = marked.map(Number).join('')
+      if (overlap !== d.overlap) { d.overlap = overlap; d.clip(marked) }
       const nrm = pose.faces[d.face.id]!.normal
       d.front.style.setProperty('--ori-k', num(shade(nrm, light.direction, light.ambient, light.diffuse)))
       d.back.style.setProperty('--ori-k', num(shade([-nrm[0], -nrm[1], -nrm[2]], light.direction, light.ambient, light.diffuse)))

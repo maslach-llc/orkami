@@ -121,6 +121,11 @@ versions follow [semantic versioning](https://semver.org/) (before 1.0, a minor 
   counterclockwise as seen, as the script reference says (it rotated clockwise, about the
   paper's own axis).
 
+### Fixed
+
+- `mountModel` and `<FoldModel>` on the CSS driver: no hairlines across the flat sheet. Faces that
+  meet where the paper has no crease yet overlap by 1 px, so a printed picture lands whole.
+
 ## [0.2.0] - 2026-11-10
 
 ### Added

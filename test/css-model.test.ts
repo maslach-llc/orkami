@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { modelPose, modelStack, type Model } from '../src/core/model.ts'
 import { preliminaryKite } from '../src/core/models/index.ts'
 import { hingeTree } from '../src/core/tree.ts'
-import { mountModel } from '../src/css/model.ts'
+import { mountModel, overlapPolygon } from '../src/css/model.ts'
 import { block, type FakeElement } from './fake-dom.ts'
 
 const DEG = 180 / Math.PI
@@ -138,4 +138,40 @@ test('destroy leaves the element as it was', () => {
   assert.equal(el.className, before.classes)
   assert.equal(el.style.size, before.styles)
   assert.deepEqual({ ...el.dataset }, before.data)
+})
+
+test('overlapPolygon moves only the marked edges out, and never past the sheet', () => {
+  const sheet = { width: 100, height: 100 }
+  // Cutting to the sheet may start the points elsewhere
+  const sorted = (pts: [number, number][]) => [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const wide = [[0, 0], [0, 100], [51, 0], [51, 100]]
+  const left: [number, number][] = [[0, 0], [50, 0], [50, 100], [0, 100]]
+  assert.deepEqual(overlapPolygon(left, [false, false, false, false], 1, sheet), left)
+  assert.deepEqual(sorted(overlapPolygon(left, [false, true, false, false], 1, sheet)), wide)
+  assert.deepEqual(sorted(overlapPolygon(left, [true, true, true, true], 1, sheet)), wide)
+  // The other way round the points, the same edge moves the same way
+  assert.deepEqual(sorted(overlapPolygon([...left].reverse(), [false, true, false, false], 1, sheet)), wide)
+  // Up to a corner of the sheet the overlap keeps its width: the diagonal's face is cut, not tapered
+  const half = overlapPolygon([[0, 0], [100, 0], [100, 100]], [false, false, true], 1, sheet)
+  assert.ok(half.every(([x, y]) => x >= 0 && y >= 0 && x <= 100 && y <= 100))
+  assert.ok(half.some(([x, y]) => x === 0 && Math.abs(y - Math.SQRT2) < 1e-9), JSON.stringify(half))
+  // A needle's tip is held near its corner
+  const tip = overlapPolygon([[50, 50], [90, 49], [90, 51]], [true, false, true], 1, sheet)[0]!
+  assert.ok(Math.hypot(tip[0] - 50, tip[1] - 50) <= 4 + 1e-9)
+})
+
+test('the uncreased sheet has no seam: neighbours overlap at s = 0, and a made crease meets on its line', () => {
+  const m = preliminaryKite(240)
+  const { el } = block(240, 240)
+  const h = mountModel(el, m)
+  const clips = () => el.querySelectorAll('.ori-side.front').map(s => s.style.clipPath)
+  const flat = clips()
+  h.set(m.steps.length)
+  const folded = clips()
+  // Every face of the kite touches a crease, so every clip is wider on the flat sheet
+  flat.forEach((c, i) => assert.notEqual(c, folded[i]))
+  // Folded and opened again, the sheet lands back on the same clips
+  h.set(0)
+  assert.deepEqual(clips(), flat)
+  h.destroy()
 })
