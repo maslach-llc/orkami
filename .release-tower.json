@@ -1,0 +1,4 @@
+{
+  "name": "orkami",
+  "areas": { "css": "css driver", "three": "webgl", "vue": "vue", "glyphs": "letters" }
+}

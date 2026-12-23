@@ -1,0 +1,12 @@
+# A version tag sends orkami's release history to maslach.com as a pull request (release-tower repo).
+# Secret: TOWER_TOKEN, a fine-grained token on maslach-com (Contents and Pull requests, read and write).
+name: tower
+on:
+  push:
+    tags: ['v[0-9]*']
+permissions: { contents: read }
+jobs:
+  tower:
+    uses: maslach-llc/release-tower/.github/workflows/tower.yml@v0.1.0
+    with: { slug: orkami }
+    secrets: { TOWER_TOKEN: '${{ secrets.TOWER_TOKEN }}' }
